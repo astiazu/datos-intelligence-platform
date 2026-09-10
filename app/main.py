@@ -1,0 +1,60 @@
+from fastapi import FastAPI
+
+from app.api.routes.clientes import router as clientes_router
+from app.api.routes.proyectos import router as proyectos_router
+from app.api.routes.contactos import router as contactos_router
+from app.api.routes.investigaciones import router as investigaciones_router
+from app.api.routes.universo_router import router as universo_router
+from app.api.routes.muestra_router import router as muestra_router
+from app.api.routes.encuesta_router import router as encuesta_router
+from app.api.routes.pregunta_router import router as pregunta_router
+from app.api.routes.campana_router import router as campana_router
+from app.api.routes.participacion_router import router as participacion_router
+from app.api.routes.respuesta_router import router as respuesta_router
+from app.api.routes.analytics_router import router as analytics_router
+from app.api.routes.auth_router import router as auth_router
+from app.api.routes.usuario_cliente_router import router as usuario_cliente_router
+from app.api.routes.usuario_router import router as usuario_router
+
+from app.core.config import settings
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description=(
+        "Plataforma de investigación, escucha "
+        "y análisis de opinión pública."
+    ),
+)
+
+
+app.include_router(clientes_router)
+app.include_router(proyectos_router)
+app.include_router(contactos_router)
+app.include_router(investigaciones_router)
+app.include_router(universo_router)
+app.include_router(muestra_router)
+app.include_router(encuesta_router)
+app.include_router(pregunta_router)
+app.include_router(campana_router)
+app.include_router(participacion_router)
+app.include_router(respuesta_router)
+app.include_router(analytics_router)
+app.include_router(auth_router)
+app.include_router(usuario_cliente_router)
+app.include_router(usuario_router)
+
+@app.get("/")
+def root():
+    return {
+        "app": settings.app_name,
+        "version": settings.app_version,
+        "status": "ok",
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy"
+    }
