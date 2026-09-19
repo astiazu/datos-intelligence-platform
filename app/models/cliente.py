@@ -51,3 +51,8 @@ class Cliente(Base):
         "UsuarioCliente",
         back_populates="cliente",
     )
+
+    fuentes = relationship(
+        "Fuente",
+        back_populates="cliente",
+    )

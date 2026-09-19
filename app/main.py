@@ -16,6 +16,12 @@ from app.api.routes.analytics_router import router as analytics_router
 from app.api.routes.auth_router import router as auth_router
 from app.api.routes.usuario_cliente_router import router as usuario_cliente_router
 from app.api.routes.usuario_router import router as usuario_router
+from app.api.routes.fuente_router import router as fuente_router
+from app.api.routes.contexto_fuente_router import router as contexto_fuente_router
+from app.api.routes.ingesta_router import router as ingesta_router
+from app.api.routes.contenido_router import router as contenido_router
+from app.api.routes.actor_fuente_router import router as actor_fuente_router
+
 
 from app.core.config import settings
 
@@ -54,6 +60,11 @@ app.include_router(analytics_router)
 app.include_router(auth_router)
 app.include_router(usuario_cliente_router)
 app.include_router(usuario_router)
+app.include_router(fuente_router)
+app.include_router(contexto_fuente_router)
+app.include_router(ingesta_router)
+app.include_router(contenido_router)
+app.include_router(actor_fuente_router)
 
 @app.get("/")
 def root():

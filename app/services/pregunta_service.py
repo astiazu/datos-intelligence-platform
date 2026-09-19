@@ -80,6 +80,24 @@ class PreguntaService:
 
         return pregunta
 
+    def _obtener_pregunta_incluyendo_inactiva(
+        self,
+        db: Session,
+        pregunta_id: UUID,
+    ) -> Pregunta:
+        pregunta = self.repo.obtener_por_id(
+            db,
+            pregunta_id,
+        )
+
+        if not pregunta:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="La pregunta no existe.",
+            )
+
+        return pregunta
+    
     def _validar_seccion(
         self,
         db: Session,
@@ -320,7 +338,7 @@ class PreguntaService:
         pregunta_id: UUID,
         data: PreguntaUpdate,
     ) -> Pregunta:
-        pregunta = self._obtener_pregunta(
+        pregunta = self._obtener_pregunta_incluyendo_inactiva(
             db,
             pregunta_id,
         )
@@ -398,7 +416,7 @@ class PreguntaService:
             TipoPregunta.OPCION_UNICA,
             TipoPregunta.OPCION_MULTIPLE,
         }:
-            opciones = self.repo.listar_opciones(
+            opciones = self.repo.listar_opciones_incluyendo_inactivas(
                 db,
                 pregunta.id,
             )
@@ -516,12 +534,11 @@ class PreguntaService:
             opcion_id,
         )
 
-        if not opcion or not opcion.activo:
+        if not opcion:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="La opción no existe o está inactiva.",
+                detail="La opción no existe.",
             )
-
         pregunta = self._obtener_pregunta(
             db,
             opcion.pregunta_id,
@@ -557,7 +574,7 @@ class PreguntaService:
             opcion.es_otro,
         )
 
-        opciones = self.repo.listar_opciones(
+        opciones = self.repo.listar_opciones_incluyendo_inactivas(
             db,
             pregunta.id,
         )

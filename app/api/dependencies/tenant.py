@@ -389,7 +389,7 @@ def verificar_acceso_pregunta(
         pregunta_id,
     )
 
-    if pregunta is None or not pregunta.activo:
+    if pregunta is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Pregunta no encontrada.",
@@ -415,7 +415,7 @@ def verificar_acceso_opcion_pregunta(
         opcion_id,
     )
 
-    if opcion is None or not opcion.activo:
+    if opcion is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Opción de pregunta no encontrada.",

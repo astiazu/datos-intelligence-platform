@@ -17,7 +17,7 @@ class PreguntaRepository:
             select(Pregunta)
             .where(
                 Pregunta.encuesta_id == encuesta_id,
-                Pregunta.activo.is_(True),
+                # Pregunta.activo.is_(True), las muestro todas, para activar/desactivar si hace falta
             )
             .order_by(Pregunta.orden.asc())
         )
@@ -65,6 +65,21 @@ class PreguntaRepository:
         )
         return list(db.scalars(stmt).all())
 
+    def listar_opciones_incluyendo_inactivas(
+        self,
+        db: Session,
+        pregunta_id: UUID,
+    ) -> list[PreguntaOpcion]:
+        stmt = (
+            select(PreguntaOpcion)
+            .where(
+                PreguntaOpcion.pregunta_id == pregunta_id,
+            )
+            .order_by(PreguntaOpcion.orden.asc())
+        )
+
+        return list(db.scalars(stmt).all())
+    
     def obtener_opcion(
         self,
         db: Session,

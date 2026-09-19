@@ -341,26 +341,31 @@ class PrecisionMuestralService:
             resultado["n_requerido_objetivo"] = n_requerido
 
         if n_observado is not None:
-            if n_observado <= 0:
+            if n_observado < 0:
                 raise ValueError(
-                    "El tamaño muestral observado debe ser mayor que 0."
+                    "El tamaño muestral observado no puede ser negativo."
                 )
 
-            clasificacion = PrecisionMuestralService.clasificar_precision(
-                n_observado=n_observado,
-                tamano_universo=universo,
-                nivel_confianza=confianza,
-                proporcion_esperada=proporcion,
-                niveles=niveles,
-            )
+            # n_observado = 0 es un estado válido:
+            # todavía no existen observaciones para calcular precisión.
+            if n_observado > 0:
+                clasificacion = (
+                    PrecisionMuestralService.clasificar_precision(
+                        n_observado=n_observado,
+                        tamano_universo=universo,
+                        nivel_confianza=confianza,
+                        proporcion_esperada=proporcion,
+                        niveles=niveles,
+                    )
+                )
 
-            resultado["margen_error_estimado"] = (
-                clasificacion["margen_error_estimado"]
-            )
+                resultado["margen_error_estimado"] = (
+                    clasificacion["margen_error_estimado"]
+                )
 
-            resultado["nivel_precision"] = (
-                clasificacion["nivel_precision"]
-            )
+                resultado["nivel_precision"] = (
+                    clasificacion["nivel_precision"]
+                )
 
         if (
             n_observado is not None

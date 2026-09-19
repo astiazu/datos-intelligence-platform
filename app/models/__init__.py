@@ -18,6 +18,14 @@ from app.models.respuesta import Respuesta, RespuestaOpcion
 from app.models.usuario import Usuario
 from app.models.usuario_cliente import UsuarioCliente
 
+# == ESCUCHA ==
+from app.models.fuente import Fuente
+from app.models.contexto_fuente import ContextoFuente
+from app.models.actor_fuente import ActorFuente
+from app.models.ingesta import Ingesta
+from app.models.contenido import Contenido
+from app.models.investigacion_contexto import InvestigacionContexto
+
 __all__ = [
     "Base",
     "Cliente",
@@ -38,4 +46,11 @@ __all__ = [
     "RespuestaOpcion",
     "Usuario",
     "UsuarioCliente",
+    # aca - ESCUCHA
+    "Fuente",
+    "ContextoFuente",
+    "ActorFuente",
+    "Ingesta",
+    "Contenido",
+    "InvestigacionContexto",    
 ]

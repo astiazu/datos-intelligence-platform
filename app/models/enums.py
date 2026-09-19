@@ -139,3 +139,88 @@ class RolUsuarioCliente(str, Enum):
     OPERADOR = "OPERADOR"
     ANALISTA = "ANALISTA"
     LECTURA = "LECTURA"
+
+# =========================================================
+# ESCUCHA
+# =========================================================
+
+class TipoFuente(str, Enum):
+    RED_SOCIAL = "RED_SOCIAL"
+    MENSAJERIA = "MENSAJERIA"
+    DATOS = "DATOS"
+    WEB = "WEB"
+    OTRO = "OTRO"
+
+
+class CanalFuente(str, Enum):
+    FACEBOOK = "FACEBOOK"
+    INSTAGRAM = "INSTAGRAM"
+    THREADS = "THREADS"
+    WHATSAPP = "WHATSAPP"
+    TELEGRAM = "TELEGRAM"
+    WEB = "WEB"
+    DATOS = "DATOS"
+    OTRO = "OTRO"
+
+class TipoContextoFuente(str, Enum):
+    PUBLICACION = "PUBLICACION"
+    CONVERSACION = "CONVERSACION"
+    GRUPO = "GRUPO"
+    CANAL = "CANAL"
+    HILO = "HILO"
+    FORMULARIO = "FORMULARIO"
+    ENCUESTA = "ENCUESTA"
+    OTRO = "OTRO"
+
+class MetodoIngesta(str, Enum):
+    INTERNA = "INTERNA"
+    PDF_MANUAL = "PDF_MANUAL"
+    CSV = "CSV"
+    XLSX = "XLSX"
+    API = "API"
+    WEBHOOK = "WEBHOOK"
+    MANUAL = "MANUAL"
+    OTRO = "OTRO"
+
+
+class EstadoIngesta(str, Enum):
+    PENDIENTE = "PENDIENTE"
+    PROCESANDO = "PROCESANDO"
+    COMPLETADA = "COMPLETADA"
+    COMPLETADA_CON_ADVERTENCIAS = "COMPLETADA_CON_ADVERTENCIAS"
+    FALLIDA = "FALLIDA"
+
+
+class EstadoExtraccionArchivo(str, Enum):
+    NO_APLICA = "NO_APLICA"
+    PENDIENTE = "PENDIENTE"
+    PARCIAL = "PARCIAL"
+    COMPLETA = "COMPLETA"
+    FALLIDA = "FALLIDA"
+
+
+class CompletitudFuente(str, Enum):
+    COMPLETA = "COMPLETA"
+    PARCIAL = "PARCIAL"
+    NO_VERIFICADA = "NO_VERIFICADA"
+
+class TipoContenidoFuente(str, Enum):
+    PUBLICACION = "PUBLICACION"
+    COMENTARIO = "COMENTARIO"
+    RESPUESTA = "RESPUESTA"
+    MENSAJE = "MENSAJE"
+    OTRO = "OTRO"
+
+
+class ConfianzaExtraccion(str, Enum):
+    ALTA = "ALTA"
+    MEDIA = "MEDIA"
+    BAJA = "BAJA"
+    NO_DETERMINADA = "NO_DETERMINADA"
+
+class RolContextoInvestigacion(str, Enum):
+    ORIGEN = "ORIGEN"
+    EVIDENCIA = "EVIDENCIA"
+    COMPLEMENTO = "COMPLEMENTO"
+    SEGUIMIENTO = "SEGUIMIENTO"
+    OTRO = "OTRO"

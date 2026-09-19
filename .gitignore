@@ -33,3 +33,10 @@ node_modules/
 dist/
 .env.local
 .env.*.local
+
+# DATOS - evidencia y archivos locales de ingesta
+storage/
+origen/
+
+# Copias locales accidentales
+* copy.css

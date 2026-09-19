@@ -1,3 +1,4 @@
+# app\schemas\cliente.py
 from datetime import datetime
 from uuid import UUID
 

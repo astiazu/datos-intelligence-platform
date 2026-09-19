@@ -442,3 +442,8 @@ class Investigacion(Base):
     "Campana",
     back_populates="investigacion",
     )
+
+    contextos_fuente = relationship(
+        "InvestigacionContexto",
+        back_populates="investigacion",
+    )
