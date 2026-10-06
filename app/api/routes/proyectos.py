@@ -12,13 +12,26 @@ from app.api.dependencies.tenant import verificar_acceso_cliente
 from app.core.database import get_db
 from app.models.enums import RolUsuarioCliente
 from app.models.usuario import Usuario
+
 from app.schemas.proyecto import (
     ProyectoCreate,
     ProyectoRead,
     ProyectoUpdate,
 )
-from app.services.proyecto_service import ProyectoService
+from app.schemas.cronologia_proyecto import (
+    CronologiaProyecto,
+)
 
+from app.services.proyecto_service import ProyectoService
+from app.services.cronologia_proyecto_service import (
+    CronologiaProyectoService,
+)
+from app.services.serie_evolutiva_proyecto_service import (
+    SerieEvolutivaProyectoService,
+)
+from app.services.conocimiento_proyecto_service import (
+    ConocimientoProyectoService,
+)
 
 router = APIRouter(
     prefix="/proyectos",
@@ -26,7 +39,9 @@ router = APIRouter(
 )
 
 service = ProyectoService()
-
+cronologia_service = CronologiaProyectoService()
+serie_evolutiva_service = SerieEvolutivaProyectoService()
+conocimiento_proyecto_service = ConocimientoProyectoService()
 
 @router.get(
     "",
@@ -59,6 +74,102 @@ def listar_proyectos_por_cliente(
         cliente_id,
     )
 
+@router.get(
+    "/{proyecto_id}/lectura-evolutiva",
+)
+def obtener_lectura_evolutiva_proyecto(
+    proyecto_id: UUID,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    proyecto = service.obtener(
+        db,
+        proyecto_id,
+    )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        proyecto.cliente_id,
+    )
+
+    return cronologia_service.preparar_lectura_evolutiva(
+        db,
+        proyecto_id,
+    )
+
+@router.get(
+    "/{proyecto_id}/serie-evolutiva",
+)
+def obtener_serie_evolutiva_proyecto(
+    proyecto_id: UUID,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    proyecto = service.obtener(
+        db,
+        proyecto_id,
+    )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        proyecto.cliente_id,
+    )
+
+    return serie_evolutiva_service.construir(
+        db,
+        proyecto_id,
+    )
+
+@router.get(
+    "/{proyecto_id}/conocimiento",
+)
+def obtener_conocimiento_proyecto(
+    proyecto_id: UUID,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    proyecto = service.obtener(
+        db,
+        proyecto_id,
+    )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        proyecto.cliente_id,
+    )
+
+    return conocimiento_proyecto_service.construir(
+        db,
+        proyecto_id,
+    )
+
+@router.get(
+    "/{proyecto_id}/cronologia",
+    response_model=CronologiaProyecto,
+)
+def obtener_cronologia_proyecto(
+    proyecto_id: UUID,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    proyecto = service.obtener(
+        db,
+        proyecto_id,
+    )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        proyecto.cliente_id,
+    )
+
+    return cronologia_service.reconstruir(
+        db,
+        proyecto_id,
+    )
 
 @router.get(
     "/{proyecto_id}",

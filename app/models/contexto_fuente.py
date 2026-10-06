@@ -1,4 +1,5 @@
 # app/models/contexto_fuente.py
+
 import uuid
 from datetime import datetime, timezone
 
@@ -152,3 +153,8 @@ class ContextoFuente(Base):
         "InvestigacionContexto",
         back_populates="contexto",
     )
+
+    escuchas = relationship(
+        "EscuchaContexto",
+        back_populates="contexto",
+    )    

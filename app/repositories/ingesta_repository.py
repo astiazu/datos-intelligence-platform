@@ -74,3 +74,12 @@ class IngestaRepository:
         db.refresh(ingesta)
 
         return ingesta
+    
+    def eliminar(
+        self,
+        db: Session,
+        ingesta: Ingesta,
+    ) -> None:
+
+        db.delete(ingesta)
+        db.commit()    

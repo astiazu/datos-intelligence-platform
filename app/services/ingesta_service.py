@@ -1,5 +1,7 @@
 # app/services/ingesta_service.py
 
+from pathlib import Path
+import shutil
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -132,3 +134,48 @@ class IngestaService:
             db,
             ingesta,
         )
+
+    def eliminar_vacia(
+        self,
+        db: Session,
+        ingesta_id: UUID,
+    ) -> None:
+
+        ingesta = self.obtener(
+            db,
+            ingesta_id,
+        )
+
+        if ingesta.cantidad_registros != 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Solo se pueden eliminar directamente "
+                    "ingestas sin registros"
+                ),
+            )
+
+        archivo_referencia = ingesta.archivo_referencia
+
+        self.repository.eliminar(
+            db,
+            ingesta,
+        )
+
+        if not archivo_referencia:
+            return
+
+        ruta_archivo = Path(archivo_referencia)
+        directorio_ingesta = ruta_archivo.parent
+
+        if directorio_ingesta.name != str(ingesta_id):
+            return
+
+        if directorio_ingesta.is_dir():
+            try:
+                shutil.rmtree(directorio_ingesta)
+            except OSError:
+                # La ingesta ya fue eliminada de la base.
+                # Un fallo de limpieza física no debe convertir
+                # la operación en un falso error HTTP.
+                pass

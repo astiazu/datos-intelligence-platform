@@ -16,10 +16,12 @@ class ProyectoBase(BaseModel):
         max_length=500,
     )
 
+    marco_analisis: str | None = Field(
+        default=None,
+    )
 
 class ProyectoCreate(ProyectoBase):
     cliente_id: UUID
-
 
 class ProyectoUpdate(BaseModel):
     nombre: str | None = Field(
@@ -33,6 +35,9 @@ class ProyectoUpdate(BaseModel):
         max_length=500,
     )
 
+    marco_analisis: str | None = Field(
+        default=None,
+    )
 
 class ProyectoRead(ProyectoBase):
     id: UUID

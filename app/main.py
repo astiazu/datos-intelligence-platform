@@ -3,6 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.clientes import router as clientes_router
 from app.api.routes.proyectos import router as proyectos_router
+from app.api.routes.conocimiento_contexto_proyecto import (
+    router as conocimiento_contexto_proyecto_router,
+)
+from app.api.routes.planes_investigacion_contexto import (
+    router as planes_investigacion_contexto_router,
+)
+from app.api.routes.contextos_iniciales_proyecto import (
+    router as contextos_iniciales_proyecto_router,
+)
 from app.api.routes.contactos import router as contactos_router
 from app.api.routes.investigaciones import router as investigaciones_router
 from app.api.routes.universo_router import router as universo_router
@@ -16,11 +25,14 @@ from app.api.routes.analytics_router import router as analytics_router
 from app.api.routes.auth_router import router as auth_router
 from app.api.routes.usuario_cliente_router import router as usuario_cliente_router
 from app.api.routes.usuario_router import router as usuario_router
+from app.api.routes.escucha_router import router as escucha_router
+from app.api.routes.escucha_contexto_router import router as escucha_contexto_router
 from app.api.routes.fuente_router import router as fuente_router
 from app.api.routes.contexto_fuente_router import router as contexto_fuente_router
 from app.api.routes.ingesta_router import router as ingesta_router
 from app.api.routes.contenido_router import router as contenido_router
 from app.api.routes.actor_fuente_router import router as actor_fuente_router
+from app.api.routes.resultados_ingesta_router import router as resultados_ingesta_router
 
 
 from app.core.config import settings
@@ -47,6 +59,9 @@ app.add_middleware(
 
 app.include_router(clientes_router)
 app.include_router(proyectos_router)
+app.include_router(conocimiento_contexto_proyecto_router)
+app.include_router(planes_investigacion_contexto_router)
+app.include_router(contextos_iniciales_proyecto_router)
 app.include_router(contactos_router)
 app.include_router(investigaciones_router)
 app.include_router(universo_router)
@@ -60,11 +75,14 @@ app.include_router(analytics_router)
 app.include_router(auth_router)
 app.include_router(usuario_cliente_router)
 app.include_router(usuario_router)
+app.include_router(escucha_router)
+app.include_router(escucha_contexto_router)
 app.include_router(fuente_router)
 app.include_router(contexto_fuente_router)
 app.include_router(ingesta_router)
 app.include_router(contenido_router)
 app.include_router(actor_fuente_router)
+app.include_router(resultados_ingesta_router)
 
 @app.get("/")
 def root():
@@ -80,3 +98,4 @@ def health():
     return {
         "status": "healthy"
     }
+

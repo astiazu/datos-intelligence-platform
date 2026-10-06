@@ -1,0 +1,785 @@
+/* ============================================================
+   DATOS · INFORME DE ESCUCHA
+   Capa visual exclusiva del informe.
+   No modifica estilos generales de la plataforma.
+   ============================================================ */
+
+.informe-escucha {
+  --informe-ink: #17202a;
+  --informe-text: #334155;
+  --informe-muted: #64748b;
+  --informe-soft: #94a3b8;
+  --informe-border: #e2e8f0;
+  --informe-surface: #ffffff;
+  --informe-subtle: #f8fafc;
+  --informe-accent: #0f766e;
+  --informe-accent-soft: #f0fdfa;
+
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--informe-text);
+}
+
+
+/* ============================================================
+   SECCIONES
+   ============================================================ */
+
+.informe-escucha .dashboard-section {
+  position: relative;
+  margin-top: 1.5rem;
+  padding: 2rem 2.15rem;
+  background: var(--informe-surface);
+  border: 1px solid var(--informe-border);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.02),
+    0 8px 24px rgba(15, 23, 42, 0.035);
+}
+
+.informe-escucha .dashboard-section:first-child {
+  margin-top: 0;
+}
+
+.informe-escucha .dashboard-section h2 {
+  margin: 0.35rem 0 0.7rem;
+  color: var(--informe-ink);
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.informe-escucha .dashboard-section h3 {
+  color: var(--informe-ink);
+  line-height: 1.3;
+}
+
+.informe-escucha .dashboard-eyebrow {
+  color: var(--informe-accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.informe-escucha .resultados-explicacion {
+  color: var(--informe-muted);
+  line-height: 1.55;
+}
+
+
+/* ============================================================
+   PORTADA / CABECERA DEL INFORME
+   ============================================================ */
+
+.informe-escucha__portada {
+  overflow: hidden;
+}
+
+.informe-escucha__portada::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, #0f766e, #2563eb);
+}
+
+.informe-escucha__resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 1.35rem;
+}
+
+.informe-escucha__metrica {
+  min-width: 0;
+  padding: 1.1rem 1.15rem;
+  background: var(--informe-subtle);
+  border: 1px solid var(--informe-border);
+  border-radius: 14px;
+}
+
+.informe-escucha__metrica-valor {
+  margin-top: 0.3rem;
+  color: var(--informe-ink);
+  font-size: 1.85rem;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.informe-escucha__metrica-valor--texto {
+  margin-top: 0.55rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+
+/* ============================================================
+   MARCO
+   ============================================================ */
+
+.informe-escucha__marco {
+  margin-top: 1rem;
+  border: 1px solid var(--informe-border);
+  border-radius: 12px;
+  background: var(--informe-subtle);
+}
+
+.informe-escucha__marco summary {
+  padding: 0.9rem 1rem;
+  color: var(--informe-text);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.informe-escucha__marco p {
+  margin: 0;
+  padding: 0 1rem 1rem;
+  line-height: 1.65;
+}
+
+
+/* ============================================================
+   LECTURA / SÍNTESIS DESTACADA
+   ============================================================ */
+
+.informe-escucha__lectura-principal {
+  position: relative;
+  margin-top: 1.1rem;
+  padding: 1.45rem 1.55rem;
+  background: linear-gradient(135deg, var(--informe-accent-soft), #ffffff 70%);
+  border: 1px solid #ccfbf1;
+  border-left: 5px solid var(--informe-accent);
+  border-radius: 14px;
+}
+
+.informe-escucha__lectura-principal p {
+  margin: 0;
+  color: #1e3a3a;
+  font-size: 1.07rem;
+  line-height: 1.75;
+}
+
+
+/* ============================================================
+   BLOQUES, GRID Y TARJETAS
+   ============================================================ */
+
+.informe-escucha__bloque {
+  margin-top: 1.7rem;
+}
+
+.informe-escucha__bloque > h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+}
+
+.informe-escucha__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.informe-escucha__grid--vertical {
+  grid-template-columns: 1fr;
+}
+
+.informe-escucha__card {
+  position: relative;
+  min-width: 0;
+  padding: 1.15rem 1.2rem;
+  background: var(--informe-subtle);
+  border: 1px solid var(--informe-border);
+  border-radius: 14px;
+}
+
+.informe-escucha__card strong {
+  color: var(--informe-ink);
+}
+
+.informe-escucha__card > p {
+  margin: 0.45rem 0 0;
+  color: var(--informe-text);
+  line-height: 1.65;
+}
+
+
+/* ============================================================
+   CLAVES DEL ANÁLISIS
+   ============================================================ */
+
+.informe-escucha__clave {
+  position: relative;
+  padding: 1rem 1.1rem 1rem 1.35rem;
+  background: #ffffff;
+  border-left: 4px solid var(--informe-accent);
+}
+
+.informe-escucha__clave::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  left: -6px;
+  width: 8px;
+  height: 8px;
+  background: var(--informe-accent);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+.informe-escucha__clave > strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.informe-escucha__clave > p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+
+/* ============================================================
+   ARGUMENTOS (etiqueta de tema)
+   ============================================================ */
+
+.informe-escucha__tema {
+  margin-bottom: 0.4rem;
+  color: var(--informe-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+
+/* ============================================================
+   TENSIONES
+   Relación analítica, no alarma.
+   ============================================================ */
+
+.informe-escucha__tension {
+  background: var(--informe-subtle);
+  border-left: 4px solid var(--informe-border);
+}
+
+.informe-escucha__tension::before {
+  background: var(--informe-accent);
+}
+
+
+/* ============================================================
+   EVIDENCIA
+   ============================================================ */
+
+.informe-escucha__evidencia-toggle {
+  margin-top: 0.7rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--informe-border);
+}
+
+.informe-escucha__evidencia-toggle > summary {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  color: var(--informe-accent);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.informe-escucha__evidencia-toggle summary::-webkit-details-marker {
+  display: none;
+}
+
+.informe-escucha__evidencia-toggle summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 0.45rem;
+  border: 1px solid #99d5ce;
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.informe-escucha__evidencia-toggle[open] summary::before {
+  content: "−";
+}
+
+.informe-escucha__evidencia-lista {
+  margin-top: 0.75rem;
+}
+
+
+/* ============================================================
+   ADVERTENCIAS
+   ============================================================ */
+
+.informe-escucha__advertencias {
+  margin-top: 1.5rem;
+  background: #fffdf7;
+  border: 1px solid #fde7b0;
+  border-radius: 14px;
+}
+
+.informe-escucha__advertencias > summary {
+  padding: 1rem 1.15rem;
+  color: #92400e;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.informe-escucha__advertencias-contenido {
+  padding: 0 1.15rem 1rem;
+}
+
+
+/* ============================================================
+   ALCANCE METODOLÓGICO
+   ============================================================ */
+
+.informe-escucha__alcance {
+  margin-top: 0.8rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--informe-border);
+}
+
+.informe-escucha__alcance strong {
+  color: var(--informe-ink);
+}
+
+.informe-escucha__alcance .resultados-explicacion {
+  margin-bottom: 0;
+}
+
+
+/* ============================================================
+   TEMAS (chips)
+   ============================================================ */
+
+.informe-escucha__temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.informe-escucha__tema-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.7rem;
+  background: var(--informe-surface);
+  border: 1px solid var(--informe-border);
+  border-radius: 999px;
+  color: var(--informe-text);
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+.informe-escucha__tema-chip strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  color: #475569;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+
+/* ============================================================
+   METODOLOGÍA
+   ============================================================ */
+
+.informe-escucha__metodologia {
+  margin-top: 1.6rem;
+}
+
+.informe-escucha__details-summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.informe-escucha__metodologia-contenido {
+  margin-top: 0.9rem;
+  line-height: 1.65;
+}
+
+.informe-escucha__metodologia-contenido p:last-child {
+  margin-bottom: 0;
+}
+
+
+/* ============================================================
+   APERTURA EJECUTIVA
+   ============================================================ */
+
+.informe-escucha__apertura {
+  margin-top: 1.6rem;
+}
+
+.informe-escucha__apertura .informe-escucha__lectura-principal {
+  margin-top: 1rem;
+}
+
+
+/* ============================================================
+   C5.3 · JERARQUÍA EDITORIAL DEL INFORME
+   El cuerpo analítico se lee como informe continuo,
+   no como módulos de dashboard.
+   ============================================================ */
+
+/* Sección principal: espaciado editorial */
+.informe-escucha__seccion-principal {
+  margin-top: 1.15rem !important;
+}
+
+.informe-escucha__seccion-principal + .informe-escucha__seccion-principal {
+  margin-top: 0.9rem !important;
+}
+
+.informe-escucha__seccion-principal .informe-escucha__grid--vertical {
+  gap: 0.7rem;
+}
+
+.informe-escucha__seccion-principal .informe-escucha__grid:not(.informe-escucha__grid--vertical) {
+  gap: 0.75rem;
+}
+
+/* Capa secundaria: contexto, no compite con conclusiones */
+.informe-escucha__secundaria {
+  margin-top: 2rem !important;
+}
+
+.informe-escucha__secundaria > h2 {
+  margin-bottom: 0.35rem;
+}
+
+.informe-escucha__secundaria .informe-escucha__bloque {
+  margin-top: 1.35rem;
+}
+
+.informe-escucha__secundaria .informe-escucha__bloque h3 {
+  margin-bottom: 0.35rem;
+}
+
+.informe-escucha__secundaria .informe-escucha__card {
+  background: var(--informe-subtle);
+}
+
+.informe-escucha__secundaria article {
+  box-shadow: none;
+}
+
+/* Alcance: transición hacia metodología */
+.informe-escucha__alcance-seccion {
+  margin-top: 1.6rem !important;
+}
+
+.informe-escucha__alcance-seccion > h2 {
+  font-size: 1.15rem;
+}
+
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 850px) {
+  .informe-escucha {
+    max-width: none;
+  }
+
+  .informe-escucha__resumen,
+  .informe-escucha__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .informe-escucha .dashboard-section {
+    padding: 1.35rem;
+  }
+
+  .informe-escucha__seccion-principal
+    .informe-escucha__grid:not(.informe-escucha__grid--vertical) {
+    grid-template-columns: 1fr;
+  }
+
+  .informe-escucha__temas {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .informe-escucha__tema-chip {
+    justify-content: space-between;
+  }
+}
+
+
+/* =========================================================
+   C6 · IMPRESIÓN / PDF
+========================================================= */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 12mm 14mm;
+  }
+/*
+   * C6 · La interfaz general de DATOS no forma parte
+   * del documento imprimible.
+   */
+  .app-sidebar {
+    display: none !important;
+  }
+  
+  .informe-escucha-page__acciones {
+    display: none !important;
+  }
+  .app-shell {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .app-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /*
+   * La navegación y el contexto operativo pertenecen
+   * a la aplicación, no al informe entregable.
+   */
+  .informe-escucha-page__ui,
+  .informe-escucha-page__estado {
+    display: none !important;
+  }
+
+  /*
+   * El documento utiliza todo el ancho imprimible.
+   */
+  .informe-escucha-page,
+  .informe-escucha-page__documento {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .informe-escucha {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+
+    --informe-ink: #111827;
+    --informe-text: #1f2937;
+    --informe-muted: #4b5563;
+    --informe-border: #d1d5db;
+    --informe-surface: #ffffff;
+    --informe-subtle: #f8fafc;
+    --informe-accent: #0f766e;
+    --informe-accent-soft: #f0fdfa;
+
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /*
+   * En PDF las secciones dejan de parecer tarjetas
+   * independientes de un dashboard.
+   */
+  .informe-escucha .dashboard-section {
+    margin: 0 0 7mm !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /*
+   * Primera sección del informe.
+   */
+  .informe-escucha .dashboard-section:first-child {
+    margin-top: 0 !important;
+  }
+
+  .informe-escucha .dashboard-eyebrow {
+    margin-bottom: 2mm;
+    font-size: 8pt;
+    letter-spacing: 0.08em;
+  }
+
+  .informe-escucha h2 {
+    margin-top: 0;
+    margin-bottom: 3mm;
+    font-size: 17pt;
+    line-height: 1.15;
+  }
+
+  .informe-escucha h3 {
+    font-size: 11pt;
+    line-height: 1.25;
+  }
+
+  .informe-escucha p,
+  .informe-escucha li {
+    font-size: 9.5pt;
+    line-height: 1.45;
+  }
+
+  /*
+   * Resumen inicial compacto.
+   */
+  .informe-escucha__resumen {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 3mm !important;
+    margin-top: 4mm !important;
+  }
+
+  .informe-escucha__metrica {
+    min-height: auto !important;
+    padding: 3mm !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .informe-escucha__metrica-valor {
+    font-size: 15pt;
+  }
+
+  .informe-escucha__metrica-valor--texto {
+    font-size: 10pt;
+  }
+
+  /*
+   * La lectura ejecutiva debe permanecer unida.
+   */
+  .informe-escucha__lectura-principal {
+    margin-top: 3mm !important;
+    padding: 4mm !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /*
+   * Cards analíticas.
+   */
+  .informe-escucha__grid {
+    gap: 3mm !important;
+  }
+
+  .informe-escucha__card,
+  .informe-escucha__clave,
+  .informe-escucha__tension {
+    padding: 3.5mm !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /*
+   * Evitar que un título quede solo al final de página.
+   */
+  .informe-escucha h2,
+  .informe-escucha h3,
+  .informe-escucha__bloque > strong {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /*
+   * La evidencia desplegable es drill-down de pantalla.
+   * El PDF ejecutivo no imprime comentarios completos.
+   */
+  .informe-escucha__evidencia-toggle {
+    display: none !important;
+  }
+
+  /*
+   * Marco: disponible en pantalla, pero no ocupa
+   * espacio en el cuerpo principal del PDF.
+   */
+  .informe-escucha__marco {
+    display: none !important;
+  }
+
+  /*
+   * La capa complementaria se mantiene, pero más compacta.
+   */
+  .informe-escucha__secundaria {
+    margin-top: 7mm !important;
+  }
+
+  .informe-escucha__secundaria .informe-escucha__bloque {
+    margin-top: 4mm !important;
+  }
+
+  .informe-escucha__temas {
+    gap: 2mm !important;
+  }
+
+  .informe-escucha__tema-chip {
+    padding: 1.5mm 2.5mm !important;
+    font-size: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /*
+   * Advertencias: no imprimimos un details cerrado.
+   * El alcance metodológico permanece visible.
+   */
+  .informe-escucha__advertencias {
+    display: none !important;
+  }
+
+  .informe-escucha__alcance-seccion {
+    margin-top: 6mm !important;
+  }
+
+  .informe-escucha__alcance {
+    margin-top: 2mm !important;
+    padding-top: 3mm !important;
+  }
+
+  /*
+   * Metodología completa disponible en pantalla.
+   * En el PDF ejecutivo conservamos el alcance anterior
+   * y evitamos una última página casi vacía.
+   */
+  .informe-escucha__metodologia {
+    display: none !important;
+  }
+
+  /*
+   * Control tipográfico básico.
+   */
+  .informe-escucha p {
+    orphans: 3;
+    widows: 3;
+  }
+}

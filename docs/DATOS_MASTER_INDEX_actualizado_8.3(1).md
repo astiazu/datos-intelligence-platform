@@ -1,0 +1,1122 @@
+# DATOS CONSULTORA — MASTER INDEX
+
+> Índice maestro operativo de DATOS Intelligence Platform. Actualizar al cerrar cada paso importante.
+
+## 1. Estado general
+
+- Backend v1: **CERRADO / FROZEN** (salvo correcciones de bugs).
+- Frontend v1: **EN DESARROLLO**.
+- Módulo Escucha: **EN DESARROLLO**.
+- Base de datos: PostgreSQL 16.
+- Backend: FastAPI + Services + Repositories + SQLAlchemy + Alembic.
+- Frontend: React + Vite + TypeScript.
+
+## 2. Arquitectura base
+
+```text
+React
+  ↓
+FastAPI REST
+  ↓
+Services / reglas de negocio
+  ↓
+Repositories
+  ↓
+SQLAlchemy
+  ↓
+PostgreSQL
+```
+
+## 3. Núcleo conceptual DATOS
+
+```text
+ESCUCHAR → DETECTAR → INTERPRETAR → PREGUNTAR → MEDIR → ANTICIPAR
+```
+
+DATOS es una plataforma de inteligencia y escucha permanente. La encuesta es uno de sus instrumentos, no el producto completo.
+
+## 4. Modelo funcional v1 existente
+
+```text
+Cliente
+  └── Proyecto
+       └── Investigación
+            ├── Universo
+            ├── Muestra
+            ├── Encuesta
+            │    ├── Secciones
+            │    ├── Preguntas
+            │    └── Opciones
+            ├── Campaña
+            ├── Participación
+            ├── Respuesta
+            └── Analytics / Resultados
+```
+
+Investigación continúa dependiendo de Proyecto. El nuevo módulo Escucha no modifica esa jerarquía.
+
+## 5. Módulo Escucha — arquitectura aprobada
+
+```text
+Cliente
+  └── Fuente
+       ├── ActorFuente
+       └── ContextoFuente
+            ├── Ingesta
+            │    └── Contenido
+            └── InvestigaciónContexto
+                 └── Investigación
+```
+
+Escucha pertenece al Cliente y puede existir sin una Investigación. Una Investigación puede posteriormente vincular uno o varios Contextos de escucha.
+
+## 6. Conceptos aprobados
+
+### Fuente
+Origen estable de la escucha. Ejemplos: una página de Facebook, cuenta de Instagram, grupo autorizado de WhatsApp, canal de Telegram, Panel DATOS o fuente propia del cliente.
+
+### ContextoFuente
+Situación concreta en la que se produjo el contenido: publicación, hilo, conversación, post, consulta, etc. Conserva el contexto necesario para interpretar posteriormente los datos.
+
+### Ingesta
+Evento mediante el cual un Contexto entra en DATOS. Conserva método, fecha de captura, archivo/origen, parser, trazabilidad y estado de completitud.
+
+### Contenido
+Unidad atómica obtenida de una ingesta: comentario, respuesta, mensaje u otro evento normalizado. Conserva siempre el dato original.
+
+### ActorFuente
+Identidad observada dentro de una Fuente. Permite análisis longitudinal sin afirmar automáticamente identidad real.
+
+### InvestigacionContexto
+Relación N:M entre Investigación y ContextoFuente. Permite reutilizar evidencia sin duplicar contenidos.
+
+## 7. Separaciones conceptuales obligatorias
+
+- **Fuente ≠ Contexto.**
+- **Canal ≠ Instrumento.**
+- **Ingesta ≠ Fuente.**
+- **Contenido original ≠ Análisis semántico.**
+- **ActorFuente ≠ Contacto.**
+- Un perfil/nombre visible no se vincula automáticamente con una persona de la base de contactos.
+- Una Encuesta DATOS puede distribuirse por distintos canales manteniendo el mismo instrumento.
+- Escucha espontánea y medición estructurada deben conservar su diferencia metodológica.
+- Disponibilidad de datos no implica representatividad.
+
+## 8. Modelo persistente mínimo aprobado para Escucha
+
+### fuentes
+- id UUID PK
+- cliente_id UUID FK clientes.id
+- nombre
+- tipo
+- canal
+- descripcion NULL
+- configuracion JSONB NULL
+- activo
+- creado_en
+- actualizado_en
+
+### contextos_fuente
+- id UUID PK
+- fuente_id UUID FK fuentes.id
+- tipo
+- titulo NULL
+- descripcion NULL
+- contenido_original NULL
+- url_origen NULL
+- id_externo NULL
+- fecha_origen NULL
+- metadata_original JSONB NULL
+- activo
+- creado_en
+- actualizado_en
+
+### actores_fuente
+- id UUID PK
+- fuente_id UUID FK fuentes.id
+- id_externo NULL
+- nombre_visible NULL
+- clave_normalizada NULL
+- metadata_original JSONB NULL
+- primera_aparicion NULL
+- ultima_aparicion NULL
+- activo
+- creado_en
+- actualizado_en
+
+### ingestas
+- id UUID PK
+- contexto_id UUID FK contextos_fuente.id
+- metodo
+- fecha_captura
+- archivo_nombre NULL
+- archivo_hash NULL
+- archivo_referencia NULL
+- parser NULL
+- parser_version NULL
+- estado
+- extraccion_archivo
+- completitud_fuente
+- cantidad_registros
+- metadata_ingesta JSONB NULL
+- creado_en
+
+### contenidos
+- id UUID PK
+- ingesta_id UUID FK ingestas.id
+- contexto_id UUID FK contextos_fuente.id
+- actor_fuente_id UUID FK actores_fuente.id NULL
+- contenido_padre_id UUID FK contenidos.id NULL
+- id_externo NULL
+- tipo
+- autor_visible_original NULL
+- responde_a_visible NULL
+- texto_original NULL
+- fecha_origen NULL
+- fecha_visible_original NULL
+- interacciones JSONB NULL
+- editado
+- truncado
+- confianza_extraccion
+- metadata_original JSONB NULL
+- creado_en
+
+### investigacion_contextos
+- investigacion_id UUID FK investigaciones.id
+- contexto_id UUID FK contextos_fuente.id
+- rol NULL
+- notas NULL
+- creado_en
+- PK (investigacion_id, contexto_id)
+
+## 9. Principios de trazabilidad
+
+- Conservar el archivo/origen bruto cuando sea posible.
+- El contenido original no debe ser sobrescrito por interpretaciones posteriores.
+- El análisis semántico será una capa separada y versionable/recalculable.
+- Conservar autor visible original aunque exista ActorFuente normalizado.
+- Conservar timestamps/textos relativos originales; derivaciones posteriores deben indicar confianza.
+- Conservar URL/origen, fecha de captura, hash del archivo y versión del parser.
+- Procesar completamente un archivo no implica que la fuente original estuviera completa.
+
+## 10. Privacidad e identidad
+
+- Los autores de redes no se convierten automáticamente en Contactos DATOS.
+- Los nombres visibles sirven como evidencia de fuente, no como identidad verificada.
+- Futuras vinculaciones ActorFuente ↔ Contacto deberán ser explícitas y justificadas.
+- Datos personales brutos deben quedar restringidos; analytics debe privilegiar agregación/pseudonimización.
+- Grupos/chats sólo se incorporan con autorización/consentimiento legítimos y respetando las condiciones del canal.
+
+## 11. Caso real de validación — Facebook PDF
+
+Fuente observada: Facebook / Radio Argentina Mina Clavero 99.7 FM.
+
+Método de captura: impresión manual a PDF de contenido visible.
+
+Archivo de prueba: `pagunaPdf.pdf`.
+
+Resultados de normalización actual:
+- 27 páginas procesadas.
+- 326 registros normalizados.
+- 286 autores visibles distintos.
+- 20 respuestas/hilos detectados.
+- 13 contenidos marcados como truncados.
+
+Estado metodológico:
+- Extracción del archivo: COMPLETA.
+- Completitud respecto de Facebook: DESCONOCIDA / NO VERIFICADA.
+- La participación observada en redes es escucha espontánea/autoseleccionada y no se presume representativa de una población.
+
+## 12. Decisiones de arquitectura
+
+### D-001 — Escucha depende de Cliente, no de Investigación
+**Estado:** CERRADA.
+
+Motivo: la escucha puede existir antes de que se defina una investigación y puede originarla posteriormente.
+
+### D-002 — Fuente y Contexto son entidades distintas
+**Estado:** CERRADA.
+
+Motivo: una misma fuente genera múltiples publicaciones, conversaciones o situaciones a lo largo del tiempo.
+
+### D-003 — ActorFuente separado de Contacto
+**Estado:** CERRADA.
+
+Motivo: una identidad observada en una red/canal no equivale a una identidad personal verificada dentro de la base DATOS.
+
+### D-004 — Contenido original separado del análisis semántico
+**Estado:** CERRADA.
+
+Motivo: preservar evidencia, auditoría y capacidad de reprocesar con nuevos modelos/reglas.
+
+### D-005 — Contexto e Investigación se relacionan N:M
+**Estado:** CERRADA.
+
+Motivo: una investigación puede usar varios contextos y un contexto puede reutilizarse sin duplicar sus contenidos.
+
+### D-006 — Ingesta conserva trazabilidad independiente
+**Estado:** CERRADA.
+
+Motivo: el mismo contexto puede ser capturado más de una vez y mediante métodos diferentes (PDF, API, webhook, CSV, etc.).
+
+### D-007 — Completitud de archivo y completitud de fuente son diferentes
+**Estado:** CERRADA.
+
+Motivo: procesar todas las páginas de un PDF no demuestra que la plataforma de origen hubiera mostrado todos sus contenidos.
+
+### D-008 — Cada captura de un Contexto genera una nueva Ingesta
+**Estado:** CERRADA.
+
+Motivo: las ingestas son evidencia temporal e inmutable de una captura. Una captura posterior del mismo Contexto no sobrescribe la anterior; permitirá comparar snapshots sin sobrescribir historia.
+
+### D-009 — El método de adquisición es intercambiable respecto del modelo normalizado
+**Estado:** CERRADA.
+
+Motivo: PDF, API, webhook, CSV/XLSX, carga manual u otras integraciones son mecanismos de Ingesta. Una vez normalizado el contenido, alimentan el mismo modelo de Escucha. El acceso por URL/API dependerá de permisos y accesibilidad legítima, sin mecanismos de bypass.
+
+### D-010 — Igualdad visible no equivale a identidad de observación
+**Estado:** CERRADA.
+
+Motivo: autor + texto + fecha visible pueden coincidir en observaciones distintas. DATOS no las colapsa automáticamente. Si la fuente no aporta un `id_externo` verificable, la Ingesta conserva identidad técnica de captura; el importador actual usa `metadata_original.registro_importacion`. Los IDs externos sólo se almacenan cuando provienen realmente de la fuente.
+
+### D-011 — Un único dashboard final por Cliente con procedencia metodológica explícita
+**Estado:** CERRADA.
+
+Motivo: DATOS debe presentar una visión integrada de inteligencia para cada Cliente aunque la evidencia provenga de encuestas DATOS, Facebook, Instagram, WhatsApp u otras fuentes. La integración visual no elimina las diferencias metodológicas: cada indicador o resultado debe conservar fuente, contexto, instrumento/método, período, volumen y condición de representatividad. Un comentario social no se transforma en encuestado ni en medición poblacional.
+
+### D-012 — El nombre del archivo es informativo; la evidencia se identifica por Ingesta, Contexto y hash
+**Estado:** CERRADA.
+
+Motivo: cambiar el nombre de un archivo no crea evidencia nueva. El control de repetición usa `contexto_id + archivo_hash`. Una captura legítimamente nueva genera una nueva Ingesta y no sobrescribe evidencia histórica. El original se preserva en almacenamiento controlado asociado a Cliente → Contexto → Ingesta.
+
+## 13. Progreso del módulo Escucha
+
+- PASO 1 — Identificar campos recuperables: **CERRADO**.
+- PASO 2 — Normalización sobre caso real: **CERRADO**.
+- PASO 3 — Arquitectura conceptual: **CERRADO**.
+- PASO 4 — Modelo persistente conceptual: **CERRADO**.
+- PASO 5 — Implementación backend y persistencia: **CERRADO**.
+- PASO 6 — Primera ingesta real: **CERRADO**.
+- PASO 7 — API / exposición operativa de Escucha: **CERRADO / VALIDADO — 7.1 a 7.7 COMPLETOS**.
+
+## 14. Paso actual
+
+### PASO 5 — IMPLEMENTACIÓN BACKEND
+**Estado: CERRADO**
+
+Implementado:
+- 5.1 `Fuente`: enums, modelo y relación `Cliente.fuentes ↔ Fuente.cliente`.
+- 5.2 `ContextoFuente`: enum, modelo, relación con Fuente y `contenido_original` como evidencia.
+- 5.3 `ActorFuente`: modelo y relación con Fuente; separado de Contacto.
+- 5.4 `Ingesta`: enums, modelo, trazabilidad y `metadata_ingesta`.
+- 5.5 `Contenido`: enums, modelo, relaciones con Ingesta/Contexto/Actor y jerarquía padre-respuestas.
+- 5.6 `InvestigacionContexto`: enum, modelo N:M explícito y PK compuesta.
+
+Validaciones:
+- imports y columnas: OK
+- `configure_mappers()`: OK
+- 6 tablas registradas en `Base.metadata`: OK
+- `app/models/__init__.py`: actualizado
+- `alembic/env.py`: verificado con `target_metadata = Base.metadata`
+- autogenerate: limpio, sin cambios inesperados del backend v1
+- `alembic upgrade head`: OK
+- tablas verificadas directamente en PostgreSQL: OK
+- resultado general: **0 rojos**
+
+Migración:
+- revisión anterior: `6c99dc1cd26e`
+- revisión Escucha: `cc1eb57eda27`
+- mensaje: `add escucha source ingestion models`
+- estado: `cc1eb57eda27 (head)`
+
+Tablas creadas:
+```text
+fuentes
+actores_fuente
+contextos_fuente
+ingestas
+investigacion_contextos
+contenidos
+```
+
+Incidencias resueltas:
+- `metadata` es reservado en SQLAlchemy Declarative; se renombró a `metadata_ingesta`.
+- `ingestas` pertenece a `ContextoFuente`, no a `Fuente`; quedó `ContextoFuente.ingestas ↔ Ingesta.contexto`.
+
+### PASO 6 — PRIMERA INGESTA REAL
+**Estado: CERRADO**
+
+Caso validado:
+
+```text
+pagunaPdf.pdf
+      ↓
+Fuente / ContextoFuente / Ingesta PDF_MANUAL
+      ↓
+FuenteParser
+      ↓
+ImportadorFuenteService
+      ↓
+ActorFuente + Contenido
+      ↓
+PostgreSQL
+```
+
+Implementado y validado:
+- 6.1 Fuente real persistida y recuperable.
+- 6.2 ContextoFuente real persistido con trazabilidad de publicación.
+- 6.3 Ingesta real persistida con captura, hash, parser, estados y completitud.
+- 6.4 ActorFuente con normalización y reutilización por clave.
+- 6.5 Contenido con lectura end-to-end Fuente → Contexto → Ingesta → Actor → Contenido.
+- 6.6 FuenteParser genérico con primera implementación PDF_MANUAL / Facebook.
+- 6.6C ImportadorFuenteService con validación, dry-run, transacción, rollback e idempotencia.
+
+Resultado real final:
+- 27 páginas procesadas.
+- 326 registros normalizados.
+- 286 actores visibles únicos.
+- 326 contenidos persistidos.
+- 20 respuestas detectadas.
+- 13 contenidos truncados.
+- 10 contenidos editados.
+- 1 contenido sin texto observado, conservado con confianza BAJA.
+- extracción del archivo: COMPLETA.
+- completitud de la fuente: NO_VERIFICADA.
+- segunda ejecución de la misma Ingesta: 0 creados, 326 omitidos, 326 finales.
+- rollback controlado validado.
+- código final: 0 rojos / 0 amarillos.
+
+Hallazgos:
+- `flush()` permite obtener UUIDs dentro de una transacción sin commits parciales.
+- La importación confirma una sola transacción; ante error corresponde rollback.
+- El PDF no aporta ID verificable de Facebook por comentario; no se fabrica `id_externo`.
+- `responde_a_visible` conserva evidencia, pero no se crea `contenido_padre_id` sólo por nombre.
+- Las interacciones visibles se preservan como dato crudo sin semántica inferida.
+- Dos observaciones distintas pueden compartir autor, texto y fecha visible; no deben colapsarse.
+- `metadata_original.registro_importacion` identifica la posición técnica dentro de esta Ingesta y permite reprocesamiento idempotente.
+- El caso real confirmó dos observaciones consecutivas distintas (250 y 251) con valores visibles idénticos; ambas se preservan.
+
+### PASO 7 — API / EXPOSICIÓN OPERATIVA DE ESCUCHA
+**Estado: CERRADO / VALIDADO — 7.1 a 7.7 COMPLETOS**
+
+Objetivo:
+- exponer Escucha mediante la arquitectura REST existente;
+- mantener API → Service → Repository → SQLAlchemy → PostgreSQL;
+- consultar Fuente, Contexto, Ingesta, Contenido y ActorFuente con aislamiento por Cliente;
+- cargar archivos mediante API y ejecutar automáticamente parser + importador;
+- no incorporar todavía análisis semántico.
+
+Implementado y validado:
+- 7.1 API Fuente: CRUD operativo controlado por tenant; lectura real validada.
+- 7.2 API ContextoFuente: endpoints por Fuente y por ID; escritura restringida y acceso derivado desde la Fuente real.
+- 7.3 API Ingesta: consulta, creación y actualización con trazabilidad y control de duplicado por `contexto_id + archivo_hash`.
+- 7.4 API Contenido: lectura por Ingesta y por ID; deliberadamente sin edición manual de evidencia.
+- 7.5 API ActorFuente: lectura por Fuente y por ID; creación/reutilización bajo control del importador.
+- 7.6 Upload/orquestación de archivo PDF: **CERRADO / VALIDADO**.
+- 7.7 API Investigación ↔ Contexto: **CERRADO / VALIDADO**.
+  - Repository `InvestigacionContextoRepository`.
+  - Schemas `Create`, `Update` y `Read`; la identidad compuesta no se modifica mediante `Update`.
+  - Service con validación de existencia, aislamiento por Cliente y protección contra vínculos duplicados.
+  - Router REST registrado en FastAPI; aplicación validada con 27 rutas cargadas.
+  - Vínculo válido persistido en PostgreSQL: OK.
+  - Vínculo duplicado: HTTP 409 / `El contexto ya está vinculado a esta investigación`.
+  - Cruce Investigación/Contexto de clientes diferentes: HTTP 409 / bloqueado.
+  - Actualización de `rol` y `notas`: OK; prueba con `rol = EVIDENCIA`.
+  - `investigacion_id` y `contexto_id` permanecen inmutables durante la actualización.
+  - Desvinculación: OK; elimina sólo la relación N:M y preserva Investigación y ContextoFuente.
+  - Estado final de prueba: 0 vínculos residuales.
+
+Flujo 7.6 validado:
+
+```text
+Upload PDF
+   ↓
+SHA-256
+   ↓
+Contexto → Fuente → Cliente
+   ↓
+Ingesta PENDIENTE
+   ↓
+preservación del original
+   ↓
+PROCESANDO
+   ↓
+FuenteParser
+   ↓
+ImportadorFuenteService
+   ↓
+ActorFuente + Contenido
+   ↓
+COMPLETADA / COMPLETADA_CON_ADVERTENCIAS / FALLIDA
+```
+
+Resultado real del endpoint de upload:
+- HTTP 200.
+- nueva Ingesta: `83704136-d4bb-45b7-96cd-6fe7626329eb`.
+- 27 páginas procesadas.
+- 326 registros recibidos.
+- 286 actores reutilizados.
+- 0 actores creados.
+- 326 contenidos creados.
+- 0 contenidos omitidos.
+- 0 advertencias.
+- 0 errores.
+- transacción confirmada.
+- 326 contenidos finales en la nueva Ingesta.
+- repetición del mismo archivo dentro del mismo Contexto: HTTP 409, sin crear una Ingesta duplicada.
+
+Blindajes validados:
+- el nombre del archivo no define identidad;
+- el SHA-256 detecta repetición del mismo archivo dentro del mismo Contexto;
+- el archivo original se preserva bajo almacenamiento controlado por Cliente → Contexto → Ingesta;
+- una Ingesta se persiste antes del procesamiento pesado y puede conservar estado FALLIDA ante errores posteriores;
+- el dry-run y la importación real usan `metadata_original.registro_importacion` como identidad técnica de captura cuando no existe ID externo verificable;
+- no se colapsan observaciones distintas sólo por compartir autor + texto + fecha visible.
+
+## 15. Regla de implementación
+
+```text
+UN MODELO POR VEZ
+      ↓
+Código
+      ↓
+Importación
+      ↓
+python -c
+      ↓
+SQLAlchemy / mappers
+      ↓
+0 errores
+      ↓
+Siguiente modelo
+```
+
+El bloque persistente mínimo de Escucha ya fue implementado modelo por modelo. Mantener la misma regla incremental para servicios, repositorios, schemas, endpoints, importadores y futuras capas semánticas.
+
+## 16. Próximas capas — NO IMPLEMENTAR AÚN
+
+Reservadas para etapas posteriores:
+- análisis semántico
+- temas/subtemas
+- entidades
+- intención
+- reclamos/sugerencias/necesidades
+- posición
+- urgencia/severidad
+- señales
+- tendencias
+- recurrencia
+- prioridad
+- embeddings/memoria histórica
+- alertas
+- DATOS Copilot
+
+---
+
+**Última actualización:** 19/09/2026 — Paso 7.1 a 7.7 cerrados y validados / API Escucha operativa / upload PDF end-to-end con preservación, SHA-256, parser, importador e idempotencia HTTP 409 / puente Investigación ↔ Contexto validado con aislamiento multicliente, duplicados 409, actualización y desvinculación segura.
+
+**Siguiente frente sugerido:** retomar **Frontend v1**, manteniendo el backend v1 congelado salvo correcciones de bugs y consumiendo la API de Escucha ya validada.
+
+## 17. CHECKPOINT 7.8 — ESCUCHA EXPLORATORIA, EVIDENCIA NUEVA Y COMPARACIÓN TEMPORAL
+**Estado: EN DESARROLLO — checkpoint 23/09/2026**
+
+### Arquitectura vigente de Escucha
+- `Escucha` pertenece establemente a `Cliente` mediante `cliente_id NOT NULL`.
+- `proyecto_id` es opcional: una Escucha puede nacer como exploratoria y asociarse posteriormente a un Proyecto sin duplicar la Escucha ni su evidencia.
+- `Fuente` y `ContextoFuente` continúan siendo infraestructura de evidencia reutilizable perteneciente al Cliente.
+- `EscuchaContexto` mantiene la relación N:M entre Escucha y ContextoFuente.
+- Una Escucha creada dentro de un Proyecto nace asociada; una Escucha global puede permanecer sin Proyecto.
+
+### Flujo principal corregido
+```text
+Escucha
+   ↓
+Analizar nueva evidencia
+   ↓
+seleccionar / crear ContextoFuente
+   ↓
+nueva Captura / Ingesta
+   ↓
+parser + normalización
+   ↓
+resultado técnico de la Ingesta
+   ↓
+resultado de la Escucha
+   ↓
+comparación temporal cuando existan capturas reales distintas
+   ↓
+asociación opcional de la Escucha a Proyecto
+```
+
+`Usar evidencia existente` se conserva como flujo secundario de reutilización. No debe reemplazar el flujo principal de una Escucha nueva.
+
+### Frontend PDF existente — reutilizable
+- `ContextoDetallePage.tsx` ya permite seleccionar PDF y fecha/hora de captura, ejecutar el procesamiento y recargar las Ingestas del Contexto.
+- `frontend/src/api/ingestas.ts` ya expone `importarPdfEnContexto(contextoId, archivo, fechaCaptura, token)`.
+- El endpoint utilizado es `POST /ingestas/contexto/{contexto_id}/importar-pdf` mediante `FormData`.
+- El endpoint de importación NO devuelve una entidad `Ingesta`: devuelve un resultado técnico con `ingesta_id`, conteos de importación, advertencias, errores y metadata.
+- `frontend/src/api/ingestas.ts` fue corregido para tipar ese contrato como `ResultadoImportacionPdf`.
+- `EscuchaDetallePage.tsx` toma `resultadoImportacion.ingesta_id`, obtiene luego la `Ingesta` canónica mediante `obtenerIngesta()` y recién entonces navega a Resultados.
+- Esta corrección elimina el bug post-upload que producía `GET /resultados-ingesta/undefined` y HTTP 422.
+- El cliente conserva el `detail` devuelto por backend ante errores, incluido el control de PDF duplicado.
+
+### Hallazgo de auditoría — dos Ingestas registradas, una sola evidencia física
+Consulta directa a PostgreSQL realizada el 23/09/2026:
+
+**Ingesta A**
+- ID: `c9db1c31-45fa-4901-873e-c5c3a6da24b4`
+- Contexto: `Publicación Facebook - candidatura a intendente`
+- Contexto ID: `eb2f5a33-f8b8-48c5-91b8-97e66d2e37ed`
+- Archivo: `pagunaPdf(1).pdf`
+- SHA-256: `416b003fee7d0f991fe658be7ee1b8b26dbfadfb15ba2ee26130ee3de524183d`
+- Fecha de captura: `2026-09-17 15:21:00-03:00`
+- Registros declarados: 326
+- Contenidos persistidos: 326
+- Estado: COMPLETADA
+
+**Ingesta B**
+- ID: `83704136-d4bb-45b7-96cd-6fe7626329eb`
+- Contexto: `Prueba importación automática PDF`
+- Contexto ID: `a44d9960-a7bd-4585-9bbd-ae45259b0def`
+- Archivo: `pagunaPdf.pdf`
+- SHA-256: `416b003fee7d0f991fe658be7ee1b8b26dbfadfb15ba2ee26130ee3de524183d`
+- Fecha de captura: `2026-09-17 15:21:00-03:00`
+- Registros declarados: 326
+- Contenidos persistidos: 326
+- Estado: COMPLETADA
+
+**Conclusión metodológica/técnica:** ambas filas son Ingestas distintas porque pertenecen a Contextos diferentes, pero representan el mismo archivo físico: SHA-256 idéntico, misma fecha y misma cantidad de contenidos. No constituyen dos observaciones temporales y **NO deben utilizarse como t1/t2 ni como evidencia de evolución**.
+
+El control de duplicados vigente opera por `contexto_id + archivo_hash`. Por ello, repetir el mismo archivo dentro del mismo Contexto devuelve HTTP 409, mientras que el mismo archivo puede existir en Contextos diferentes. No ampliar todavía esta restricción a nivel Cliente: primero debe definirse la semántica/UX de reutilización de evidencia entre Contextos.
+
+### Regla para la primera comparación temporal válida
+La próxima prueba debe utilizar:
+```text
+mismo ContextoFuente
++ nueva fecha de captura
++ PDF realmente diferente
++ SHA-256 diferente
+→ nueva Ingesta
+```
+Sólo después de contar con esas dos observaciones reales corresponde implementar/probar comparación temporal entre capturas.
+
+### Estado del frontend global de Escucha
+- UI global de Escuchas implementada con filtros `Todas / Exploratorias / Vinculadas`.
+- Escuchas vinculadas: identificación visual verde.
+- Escuchas exploratorias sin Proyecto: identificación visual ámbar.
+- Creación desde UI de `Escucha Exploratoria UI`: validada, sin Proyecto y sin evidencias inicialmente.
+- Acción de asociación posterior a Proyecto disponible sin duplicar la Escucha.
+- `Usar evidencia existente` permanece disponible como camino secundario.
+- Pendiente: incorporar `Analizar nueva evidencia` como acción principal dentro de `EscuchaDetallePage`.
+
+### Próximo paso de implementación
+Implementar en `EscuchaDetallePage.tsx` el flujo `Analizar nueva evidencia`, reutilizando el uploader/contrato ya existente. El flujo debe permitir elegir o crear el Contexto correspondiente, importar un PDF nuevo, vincular automáticamente el Contexto a la Escucha cuando corresponda y abrir la Ingesta devuelta. No crear otro uploader/backend paralelo.
+
+### Pendiente de UX/navegación
+Separar posteriormente el origen de navegación (`global` vs `proyecto`) del estado real de asociación de la Escucha. Una Escucha vinculada abierta desde la lista global no debe mostrarse como exploratoria sólo porque se llegó desde navegación global.
+
+
+---
+
+**Última actualización:** 23/09/2026 — checkpoint 7.8 / Escucha exploratoria, auditoría de Ingestas y próximo flujo de evidencia nueva.
+
+## 18. CHECKPOINT 7.9 — RESULTADOS POR CAPTURA Y MOTOR SEMÁNTICO TRANSVERSAL
+**Estado: DISEÑO ARQUITECTÓNICO CERRADO — 23/09/2026**
+
+### Caso temporal validado
+Para el mismo `ContextoFuente` **Publicación Facebook - candidatura a intendente** existen ahora dos capturas físicas distintas y válidas:
+
+- **t1 — 17/09/2026:** Ingesta `c9db1c31-45fa-4901-873e-c5c3a6da24b4`, hash SHA-256 `416b003fee7d0f991fe658be7ee1b8b26dbfadfb15ba2ee26130ee3de524183d`, 326 contenidos normalizados, estado `COMPLETADA`.
+- **t2 — 23/09/2026:** Ingesta `f4323742-2f56-43e4-ab62-7ed821de1523`, archivo `EncuestaFacebook(1).pdf`, hash SHA-256 `ce98b4d9d08a326bd6d73727b8038ac3c7befd418fd1329bf87ccdae4b9a8844`, 349 contenidos normalizados, estado `COMPLETADA`.
+
+Los 23 registros de diferencia NO deben interpretarse automáticamente como 23 comentarios nuevos: la comparación deberá distinguir tipos de contenido y evidencia efectivamente nueva, persistente o ausente.
+
+El resultado de t2 y su explorador de contenidos fueron verificados posteriormente mediante UUID real: `/resultados-ingesta/{id}` y `/contenidos/ingesta/{id}` respondieron HTTP 200. El fallo inicial era exclusivamente de navegación frontend post-upload por confundir el resultado de importación con una entidad `Ingesta`. `npx tsc --noEmit` quedó limpio después de la corrección.
+
+### Resultado esperado de una Escucha con múltiples capturas
+DATOS debe conservar y mostrar resultados independientes antes de construir una comparación:
+
+```text
+CAPTURA t1
+├── resultado observable propio del contexto, cuando exista
+└── análisis semántico de sus contenidos
+
+CAPTURA t2
+├── resultado observable propio del contexto, cuando exista
+└── análisis semántico de sus contenidos
+
+COMPARATIVA t1 ↔ t2
+├── cambios en resultados observables
+├── evidencia nueva / persistente / ausente
+├── evolución de temas
+├── evolución de entidades mencionadas
+├── evolución de posturas expresadas
+└── cambios semánticos relevantes
+```
+
+Una comparación temporal NO reemplaza los resultados individuales de cada Ingesta y NO debe obtenerse únicamente mediante una resta de cantidades globales.
+
+### Decisión arquitectónica — motor semántico transversal
+El motor semántico de DATOS no se diseña como analizador de Facebook, encuestas o una vertical particular. Debe poder interpretar evidencia normalizada proveniente de cualquier `ContextoFuente`: publicaciones y comentarios, respuestas abiertas, actos o reuniones, negocios, empresas, profesionales, documentos, transcripciones, audio/video normalizado y futuras fuentes.
+
+La adquisición y el parser pertenecen a capas anteriores. El motor recibe principalmente:
+
+```text
+EVIDENCIA NORMALIZADA
+  contenido + actor + fecha + relaciones + interacciones + procedencia
+
+              +
+
+CONTEXTO DE ANÁLISIS
+  ContextoFuente
+  descripción / consigna observada, si existe
+  marco_analisis del Proyecto, si existe
+  entidades conocidas, si existen
+
+              ↓
+
+MOTOR SEMÁNTICO DATOS
+```
+
+### Contrato conceptual universal del análisis semántico v1
+El núcleo debe admitir dimensiones generales sin obligar a que todas estén presentes en todos los contextos:
+
+- temas y subtemas;
+- entidades mencionadas (persona, organización, lugar, producto/servicio u otras);
+- posturas expresadas respecto de una entidad o tema;
+- sentimiento / tono cuando sea metodológicamente aplicable;
+- intención comunicativa (opinión, pregunta, reclamo, propuesta, experiencia, etc.);
+- problemas, necesidades o demandas;
+- patrones emergentes;
+- evidencia trazable mediante los `contenido_id` que sustentan cada hallazgo.
+
+**Regla estructural:** ninguna interpretación semántica debe quedar desacoplada de la evidencia que la origina. DATOS debe permitir volver desde un hallazgo a los contenidos normalizados que lo sustentan.
+
+### Sistema híbrido: universal + contextual
+No se implementará una taxonomía gigante y rígida para todos los dominios. El diseño será híbrido:
+
+1. **Capa universal estable:** temas, entidades, posturas expresadas, tono, intención, problemas/necesidades, relaciones y trazabilidad.
+2. **Capa contextual dinámica:** interpreta y prioriza dimensiones según el objeto observado y el contexto.
+3. **Descubrimiento emergente:** el motor debe poder detectar temas o patrones relevantes no previstos en el `marco_analisis`.
+
+`Proyecto.marco_analisis` funcionará como orientación contextual cuando exista, no como una lista cerrada de categorías ni como sustituto del descubrimiento emergente. Una Escucha exploratoria sin Proyecto también debe poder ser analizada.
+
+### Capas funcionales aprobadas
+```text
+CAPA 1 — ADQUISICIÓN
+PDF / API / audio / CSV / URL / webhook / etc.
+
+CAPA 2 — NORMALIZACIÓN
+ContextoFuente → Ingesta → Contenido
+
+CAPA 3 — ANÁLISIS OBSERVABLE
+volúmenes, actores, fechas, interacciones, estructura, cobertura y calidad
+
+CAPA 4 — ANÁLISIS SEMÁNTICO
+temas, entidades, posturas expresadas, tono, intención, necesidades y patrones
+
+CAPA 5 — INTERPRETACIÓN CONTEXTUAL
+significado de los hallazgos dentro del contexto analizado
+
+CAPA 6 — COMPARACIÓN TEMPORAL
+t1 ↔ t2 ↔ t3... utilizando resultados individuales persistidos
+
+CAPA 7 — PRESENTACIÓN
+resultado individual + evolución + evidencia trazable
+```
+
+### Reglas metodológicas
+- Un contenido, comentario o intervención no equivale automáticamente a una persona única.
+- Una mención no equivale automáticamente a apoyo, preferencia, satisfacción, intención de compra o intención de voto.
+- Un aumento de menciones no implica por sí solo una mejora o deterioro de posición.
+- Los resultados observables y los resultados semánticos deben conservar su procedencia y metodología.
+- La comparación temporal debe comparar capturas reales distintas del mismo Contexto y nunca tratar archivos byte-a-byte idénticos como t1/t2.
+- El motor debe ser agnóstico respecto del canal de adquisición; la fuente puede cambiar sin cambiar el núcleo analítico.
+
+### Próximo frente aprobado
+Antes de crear nuevas tablas o implementar un motor amplio, definir el **contrato de salida técnico del Motor Semántico v1**: estructura de datos, granularidad por contenido, agregaciones, trazabilidad, versionado del analizador y relación entre resultado de Ingesta, resultado contextual y comparación temporal.
+
+Este contrato debe permitir sustituir o combinar modelos de IA, clasificadores determinísticos, embeddings u otros motores futuros sin romper las capas superiores de DATOS.
+
+
+## 19. CHECKPOINT 8.0 — CONTRATO DE SALIDA DEL MOTOR SEMÁNTICO v1
+**Estado: DISEÑO FUNCIONAL APROBADO — 23/09/2026**
+
+El Motor Semántico v1 se define como una capa transversal que recibe evidencia normalizada y contexto de análisis. Su contrato de salida debe ser independiente del canal de adquisición y del dominio observado. No presupone Facebook, encuesta, política, empresa, profesional ni otra vertical específica.
+
+El contrato se divide en cuatro bloques obligatorios a nivel estructural. Un bloque puede contener colecciones vacías cuando una dimensión no sea aplicable o no exista evidencia suficiente.
+
+### BLOQUE A — Identidad y trazabilidad del análisis
+Objetivo: responder inequívocamente **qué se analizó, bajo qué contexto, cuándo, con qué motor y con qué configuración**.
+
+Campos conceptuales mínimos:
+
+```text
+identidad_analisis
+├── analisis_id
+├── tipo_analisis
+├── ingesta_id
+├── contexto_id
+├── escucha_id                  nullable
+├── proyecto_id                 nullable
+├── marco_analisis_aplicado     nullable
+├── fecha_ejecucion
+├── motor
+├── version_motor
+├── version_contrato
+├── configuracion
+├── cantidad_contenidos_entrada
+├── cantidad_contenidos_analizados
+├── cantidad_contenidos_omitidos
+├── idioma_detectado            opcional / múltiple
+├── estado
+├── advertencias
+└── metricas_calidad
+```
+
+Reglas:
+- El análisis semántico de una captura pertenece primariamente a una `Ingesta`.
+- Debe conservar `contexto_id` para interpretación y comparación posterior.
+- `escucha_id` y `proyecto_id` aportan contexto de uso, pero no cambian la identidad de la evidencia original.
+- Debe persistirse la versión del motor y del contrato para permitir reproducibilidad y futuras re-ejecuciones.
+- Una re-ejecución con otro motor o versión NO debe sobrescribir silenciosamente el análisis anterior.
+
+### BLOQUE B — Hallazgos semánticos universales
+Objetivo: producir dimensiones reutilizables entre dominios sin imponer que todas sean aplicables a toda evidencia.
+
+Colecciones conceptuales:
+
+```text
+hallazgos_universales
+├── temas[]
+│   ├── hallazgo_id
+│   ├── nombre
+│   ├── subtemas[]
+│   ├── descripcion
+│   ├── frecuencia_observada
+│   ├── proporcion_observada
+│   └── confianza
+│
+├── entidades[]
+│   ├── hallazgo_id
+│   ├── nombre_normalizado
+│   ├── menciones_originales[]
+│   ├── tipo
+│   ├── frecuencia_observada
+│   └── confianza
+│
+├── posturas_expresadas[]
+│   ├── hallazgo_id
+│   ├── objeto
+│   ├── categoria
+│   ├── frecuencia_observada
+│   └── confianza
+│
+├── tonos_sentimientos[]
+│   ├── hallazgo_id
+│   ├── categoria
+│   ├── frecuencia_observada
+│   └── confianza
+│
+├── intenciones_comunicativas[]
+│   ├── hallazgo_id
+│   ├── categoria
+│   ├── frecuencia_observada
+│   └── confianza
+│
+├── problemas_necesidades_demandas[]
+│   ├── hallazgo_id
+│   ├── categoria
+│   ├── descripcion
+│   ├── frecuencia_observada
+│   └── confianza
+│
+└── patrones_emergentes[]
+    ├── hallazgo_id
+    ├── tipo
+    ├── descripcion
+    ├── frecuencia_observada
+    └── confianza
+```
+
+Reglas:
+- `frecuencia_observada` describe ocurrencias en el corpus analizado; no equivale automáticamente a cantidad de personas únicas.
+- `proporcion_observada` debe declarar su denominador.
+- Una mención no se transforma automáticamente en apoyo, rechazo, satisfacción, intención de compra, intención de voto ni otra inferencia contextual.
+- `posturas_expresadas` requieren un objeto explícito: postura respecto de qué tema, entidad, producto, servicio, propuesta, etc.
+- Sentimiento/tono sólo se informa cuando sea metodológicamente aplicable y con evidencia suficiente.
+- Las categorías pueden ser producidas por componentes determinísticos, modelos de IA o una combinación, pero el origen debe quedar registrado.
+
+### BLOQUE C — Hallazgos contextuales y dinámicos
+Objetivo: interpretar la evidencia según el objeto observado sin convertir el contrato universal en una taxonomía rígida.
+
+```text
+hallazgos_contextuales
+├── contexto_interpretado
+│   ├── tipo_contexto_inferido
+│   ├── consigna_o_pregunta_observada   nullable
+│   ├── opciones_observadas[]           nullable
+│   └── dimensiones_activadas[]
+│
+├── dimensiones_contextuales[]
+│   ├── hallazgo_id
+│   ├── clave
+│   ├── etiqueta
+│   ├── descripcion
+│   ├── valor_o_categoria
+│   ├── frecuencia_observada            nullable
+│   ├── confianza
+│   └── origen
+│
+└── hallazgos_emergentes[]
+    ├── hallazgo_id
+    ├── titulo
+    ├── descripcion
+    ├── relevancia_observada
+    ├── confianza
+    └── origen
+```
+
+`origen` debe distinguir al menos:
+
+```text
+MARCO_ANALISIS
+CONTEXTO_OBSERVADO
+DETECCION_EMERGENTE
+REGLA_DETERMINISTICA
+MODELO_SEMANTICO
+```
+
+Ejemplos de activación contextual, sin fijarlos como taxonomía global:
+- publicación con pregunta: consigna, opciones observadas, respuestas/menciones relacionadas y argumentos presentes;
+- negocio/empresa: atención, precio, calidad, demora, producto/servicio, reclamos, experiencias u otras dimensiones emergentes;
+- profesional: trato, comunicación, puntualidad, calidad percibida, experiencia u otras dimensiones emergentes;
+- reunión/acto/transcripción: temas tratados, preguntas, reclamos, propuestas, entidades y preocupaciones expresadas.
+
+Reglas:
+- El `marco_analisis` orienta pero no limita el descubrimiento.
+- Una Escucha sin Proyecto y sin `marco_analisis` debe poder producir análisis contextual a partir del propio `ContextoFuente` y de la evidencia.
+- El motor puede proponer dimensiones no previstas cuando emergen del corpus.
+- Una categoría contextual debe conservar la distinción entre dato observado e interpretación.
+
+### BLOQUE D — Evidencias que respaldan cada hallazgo
+Objetivo: garantizar trazabilidad desde cualquier hallazgo agregado hasta los contenidos normalizados que lo sustentan.
+
+```text
+evidencias_hallazgos[]
+├── evidencia_hallazgo_id
+├── hallazgo_id
+├── contenido_id
+├── fragmento_relevante          opcional
+├── tipo_vinculo
+├── peso_o_confianza             opcional
+├── metodo_asignacion
+└── metadata
+```
+
+`tipo_vinculo` podrá expresar, entre otros:
+
+```text
+SUSTENTA
+MENCIONA
+EJEMPLIFICA
+CONTRADICE
+RELACIONA
+```
+
+Reglas:
+- Todo hallazgo interpretativo debe poder navegar hasta uno o más `contenido_id`.
+- El fragmento relevante es auxiliar; la fuente de verdad continúa siendo `Contenido.texto_original` y su trazabilidad de Ingesta.
+- No duplicar el contenido original dentro del resultado semántico como nueva fuente de verdad.
+- Los agregados deben poder reconstruirse o auditarse desde estas relaciones.
+- La UI futura debe permitir pasar de un tema, entidad, postura o hallazgo contextual a las evidencias que lo sustentan.
+
+### Forma lógica del contrato v1
+
+```text
+ResultadoSemanticoV1
+├── identidad_analisis
+├── hallazgos_universales
+├── hallazgos_contextuales
+└── evidencias_hallazgos
+```
+
+### Granularidad y agregación
+El contrato diferencia dos niveles:
+
+1. **Nivel contenido:** asignaciones semánticas vinculadas a cada `contenido_id`.
+2. **Nivel Ingesta:** agregación de esas asignaciones para producir el resultado semántico de una captura.
+
+La comparación temporal no forma parte del análisis individual. Consume resultados semánticos ya persistidos:
+
+```text
+ResultadoSemantico(t1) ─┐
+                        ├─→ ComparadorTemporal → ResultadoComparativo
+ResultadoSemantico(t2) ─┘
+```
+
+Esto permite mostrar siempre:
+- resultado independiente de t1;
+- resultado independiente de t2;
+- comparación t1 ↔ t2;
+- futuras series t1 ↔ t2 ↔ t3... sin perder la historia individual.
+
+### Criterio de implementación
+No crear todavía una tabla por cada dimensión semántica ni una taxonomía universal cerrada. El siguiente paso técnico será convertir este contrato conceptual en schemas/modelos de dominio mínimos y decidir qué parte requiere persistencia relacional estable y qué parte puede conservarse inicialmente como estructura versionada, manteniendo trazabilidad por `contenido_id`.
+
+---
+
+**Última actualización:** 23/09/2026 — checkpoint 8.0 / contrato funcional del Motor Semántico v1 aprobado en cuatro bloques: identidad y trazabilidad, hallazgos universales, hallazgos contextuales/dinámicos y evidencia respaldatoria.
+\n\n## 20. CHECKPOINT 8.1 — MOTOR SEMÁNTICO EJECUTABLE, SERIE TEMPORAL Y DEGRADACIÓN ELEGANTE\n**Estado: IMPLEMENTACIÓN EXPERIMENTAL EN CURSO — 24/09/2026**\n\n### Decisiones de persistencia y temporalidad\n- Semantic Engine v1 **no agrega nuevas tablas**. Opera sobre la evidencia persistente existente y devuelve un contrato estructurado versionado.\n- La persistencia específica de resultados semánticos se posterga hasta que exista una necesidad concreta: caché/costo de re-ejecución, auditoría/versionado, revisión humana o consultas analíticas masivas.\n- Un `ContextoFuente` puede contener `t1, t2, t3 ... tn`. Estas etiquetas son posiciones calculadas ordenando las Ingestas por `fecha_captura`; no son identidad persistente ni columnas de base de datos.\n- Cada Ingesta se analiza independientemente. La evolución consume la serie ordenada de resultados y deberá admitir comparación adyacente, acumulada y trayectoria completa, usando medidas relativas/normalizadas cuando los corpus difieran en tamaño.\n\n### Serie temporal real verificada\nEl runner `probar_serie_semantica.py` reconstruyó correctamente la serie real del Contexto `eb2f5a33-f8b8-48c5-91b8-97e66d2e37ed`:\n- t1 `c9db1c31-45fa-4901-873e-c5c3a6da24b4` — 17/09/2026 — 326 contenidos, 325 con texto, 13 truncados — COMPLETADA.\n- t2 `f4323742-2f56-43e4-ab62-7ed821de1523` — 23/09/2026 — 349 contenidos, 344 con texto, 4 truncados — COMPLETADA.\n- Orden reconstruido: `t1 -> t2`.\n\n`InterpretacionContextualService.preparar_serie_temporal()` reutiliza los repositories existentes, ordena cronológicamente y asigna etiquetas temporales sólo en la respuesta. Queda pendiente definir explícitamente el tratamiento de Ingestas no COMPLETADAS antes de habilitar evolución productiva.\n\n### Contratos técnicos implementados\n- `app/schemas/resultado_semantico.py`: `ResultadoSemanticoV1`, identidad, hallazgos universales, hallazgos contextuales y evidencia trazable por `contenido_id`.\n- `app/schemas/entrada_semantica.py`: DTO de entrada desacoplado de persistencia/canal; incorpora `fecha_captura`.\n- `InterpretacionContextualService.analizar_ingesta()`: prepara un resultado real en estado `PREPARADO`, sin fingir inferencia semántica.\n- `InterpretacionContextualService.preparar_entrada_semantica()`: convierte la evidencia persistente a DTO semántico. En t1 preparó 325 contenidos: 305 COMENTARIO, 20 RESPUESTA y 13 truncados.\n- Deuda detectada: los 20 registros `RESPUESTA` no tienen `contenido_padre_id`; pueden analizarse como texto, pero la reconstrucción conversacional queda pendiente del parser/normalización.\n- `app/services/semantic/base.py`: interfaz `SemanticBackend`, sin dependencia de SQLAlchemy/PostgreSQL ni del canal de origen.\n\n### Primer backend remoto — Gemini\nSe instaló `google-genai 2.25.0` en `.venv` y se configuró `GEMINI_API_KEY` por sesión de PowerShell.\n\nSe creó `app/services/semantic/gemini_backend.py` y `probar_gemini_semantico.py`. El backend:\n- consume `EntradaSemantica`;\n- solicita salida JSON estructurada;\n- valida que los `contenido_id` citados por el modelo pertenezcan realmente al lote enviado;\n- descarta hallazgos sin evidencia válida;\n- construye la identidad técnica DATOS independientemente del proveedor;\n- mantiene reglas explícitas contra extrapolación, rankings, predicciones y confusión entre mención y postura/preferencia.\n\nIncidencias encontradas y diagnóstico:\n1. El schema abierto `metadata: dict[...]` produjo `additionalProperties` no admitido por Gemini Developer API. Se eliminó `metadata` del DTO de respuesta del LLM y DATOS conserva `metadata=None` en su propio contrato.\n2. La primera credencial cargada era un placeholder; se corrigió con una API key real.\n3. `gemini-2.5-flash` fue rechazado por el proveedor como no disponible para nuevos usuarios; se cambió el backend experimental al modelo indicado por el propio servicio.\n4. La llamada posterior alcanzó correctamente el modelo pero recibió `503 UNAVAILABLE` por alta demanda. Esto se clasifica como indisponibilidad temporal del proveedor, no como fallo de Ingesta ni pérdida de evidencia.\n\n### Decisión UX — degradación elegante del análisis semántico\nUn error del proveedor semántico **no debe romper la experiencia del usuario ni confundirse con un fallo de Ingesta**. La evidencia ya cargada y normalizada permanece preservada. DATOS debe traducir errores técnicos a estados comprensibles y conservar diagnóstico detallado sólo para logs/operación.\n\nFlujo conceptual:\n```text\nEvidencia guardada ✓\n   ↓\nNormalización ✓\n   ↓\nAnálisis semántico\n   ├── éxito → Resultado disponible ✓\n   └── indisponibilidad/cuota/configuración/error interno\n          ↓\n      Análisis pendiente / no completado ⚠\n          ↓\n      reintento seguro, sin recargar evidencia\n```\n\nReglas aprobadas:\n- `503`/indisponibilidad temporal: mensaje amigable y posibilidad de reintento.\n- `429`/cuota: informar limitación temporal sin atribuir culpa al usuario.\n- autenticación/configuración del proveedor: tratar como incidencia interna.\n- errores de validación/procesamiento propios: conservar evidencia, registrar diagnóstico y mostrar fallo controlado.\n- No exponer tracebacks, claves, nombres internos innecesarios ni errores crudos del proveedor al usuario final.\n- La UX habla de **DATOS / análisis semántico**; el proveedor concreto es intercambiable y no forma parte de la identidad de producto.\n- Reintentos automáticos y fallback multi-proveedor quedan previstos, pero no se implementan antes de validar al menos un backend semántico real.\n\n### Próximo experimento\nContinuar hasta obtener la primera inferencia semántica real sobre una muestra controlada y no representativa de 20 contenidos. Si Gemini continúa temporalmente indisponible, evaluar un segundo `SemanticBackend` remoto con cuota gratuita vigente y procesamiento por lotes. Antes de integrar cualquier proveedor se debe verificar su disponibilidad, límites, contrato/API, política de datos y compatibilidad con salida estructurada.\n\n**Nota:** la muestra de 20 contenidos es exclusivamente técnica para validar inferencia y trazabilidad. No representa a una población ni habilita rankings, predicciones o conclusiones electorales.\n\n---\n\n**Última actualización:** 24/09/2026 — checkpoint 8.1 / serie temporal real, contratos semánticos ejecutables, backend Gemini experimental y decisión de degradación elegante ante fallos del proveedor.\n
+## 21. CHECKPOINT 8.2 — MOTOR SEMÁNTICO INTEGRADO, PERSISTENCIA Y CONSOLIDACIÓN AUTOMÁTICA
+**Estado: INTEGRACIÓN PRODUCTIVA EN CURSO — 24/09/2026**
+
+> Este checkpoint supersede las decisiones transitorias de 8.1 sobre no persistir resultados semánticos. La necesidad concreta quedó validada por costo de re-ejecución, auditoría, reanálisis y recuperación inmediata desde la UI.
+
+### Inferencia semántica real validada
+- Backend remoto operativo: `GeminiSemanticBackend` v0.1.0 con `gemini-3.5-flash-lite`.
+- La clave `GEMINI_API_KEY` se mantiene por sesión de PowerShell durante desarrollo; no se persiste ni se expone en UI.
+- Se completaron pruebas controladas sobre muestras heterogéneas y luego análisis completos de t1 y t2.
+- t1: 325 contenidos semánticos, 13 lotes de hasta 25, 13/13 completados.
+- t2: 344 contenidos semánticos, 14 lotes, 14/14 completados.
+- El warning de AFC observado en consola no impidió las ejecuciones.
+- El prompt fue endurecido para no atribuir motivaciones psicológicas no explícitas y para conservar acusaciones, rumores o denuncias como expresiones/alegaciones de los participantes, no como hechos comprobados.
+
+### Procesamiento por lotes y principio de conteo
+Se implementó `SemanticBatchRunner` como capa independiente del proveedor. Divide el corpus, conserva identidad/orden, permite aislar fallos por lote y entrega resultados parciales al consolidator.
+
+Principio aprobado y vigente:
+
+```text
+El LLM interpreta; DATOS cuenta.
+```
+
+`SemanticConsolidator` V1 normaliza etiquetas, agrupa coincidencias exactas normalizadas, conserva variantes y descripciones, deduplica evidencia por `contenido_id`, conserva la evidencia de mayor confianza cuando se repite y calcula cantidades/proporciones desde IDs únicos. No suma frecuencias declaradas por el LLM.
+
+### Persistencia semántica implementada
+Se creó la entidad `ResultadoSemantico` con relación 1 Ingesta → 0..N resultados semánticos, preservando reanálisis sucesivos.
+
+Campos principales:
+- `ingesta_id` con FK CASCADE;
+- `contrato_version`;
+- `backend_nombre`, `backend_version`, `modelo`;
+- `estado`;
+- `total_contenidos`, `total_lotes`;
+- `metodo_consolidacion`;
+- `error`;
+- `resultado` JSONB;
+- `metadata_analisis` JSONB;
+- timestamps.
+
+Migración aplicada: `dded2061ef1b_agrega_resultados_semanticos.py`, con `dded2061ef1b (head)` verificado.
+
+`ResultadoSemanticoService` implementa guardado y recuperación del último resultado por Ingesta.
+
+### Circuito integrado real
+Se integró el análisis a la aplicación, eliminando la dependencia de scripts manuales para el flujo de producto:
+
+```text
+Evidencia persistida
+    ↓
+InterpretacionContextualService
+    ↓
+SemanticBatchRunner
+    ↓
+GeminiSemanticBackend
+    ↓
+SemanticConsolidator
+    ↓
+ResultadoSemantico → PostgreSQL
+    ↓
+API
+    ↓
+Frontend DATOS
+```
+
+Endpoints operativos:
+- `GET /resultados-ingesta/{ingesta_id}/semantico`
+- `POST /resultados-ingesta/{ingesta_id}/semantico/analizar`
+
+El POST integrado sobre t1 completó 13/13 lotes y devolvió HTTP 200. El GET posterior recuperó el resultado persistido desde PostgreSQL sin volver a ejecutar Gemini.
+
+### Integración frontend validada
+El resultado semántico se incorporó dentro de la página existente de Resultados de Ingesta; no se creó un dashboard paralelo.
+
+Se preservan en la misma vista:
+- resumen descriptivo;
+- calidad y composición de evidencia;
+- interpretación semántica;
+- trazabilidad;
+- explorador de evidencia original.
+
+La sección semántica muestra las siete categorías técnicas actuales y mantiene la advertencia de que los hallazgos no representan por sí mismos personas, votos ni preferencias de una población.
+
+Se corrigió el bug visual `NaN%`: el frontend calcula el porcentaje determinísticamente como `cantidad_evidencias / total_contenidos * 100`. La corrección quedó verificada en la UI: por ejemplo 25/325 → 7.7%, 83/325 → 25.5%.
+
+### Decisión de producto sobre presentación
+La vista actual de tarjetas se considera útil como capa técnica/auditable, pero no como presentación final para un usuario general.
+
+Principio de producto aprobado:
+
+```text
+El motor produce detalle técnico; DATOS produce comprensión.
+```
+
+Las siete categorías pueden mantenerse como contrato interno, mientras la presentación final deberá traducirlas a preguntas humanas, por ejemplo:
+- ¿De qué se habla?
+- ¿Quiénes aparecen?
+- ¿Qué se está expresando?
+- ¿Qué problemas, necesidades o demandas aparecen?
+
+La UI final deberá priorizar síntesis comprensible y permitir abrir `Ver evidencias` / `Ver detalle técnico`, sin perder trazabilidad.
+
+### Problema confirmado: fragmentación semántica entre lotes
+La prueba integrada confirmó que la normalización determinista V1 no alcanza para variantes conceptuales o nominales producidas en lotes distintos. Ejemplos observados incluyen variantes ortográficas/nominativas de una misma entidad y formulaciones muy próximas de temas, posturas, tonos e intenciones.
+
+Se descarta explícitamente resolver esto mediante aliases manuales o reglas específicas de un corpus. DATOS debe seguir siendo genérico y autónomo.
+
+Reglas aprobadas para la consolidación:
+- ninguna persona, apodo, tema o corpus específico hardcodeado;
+- equivalencia semántica no es lo mismo que relación o jerarquía;
+- ante duda, no fusionar;
+- una mención no se transforma en apoyo, rechazo, preferencia ni intención;
+- acusaciones/rumores conservan su carácter de alegación;
+- no rankings, ganadores ni predicciones electorales;
+- la IA puede interpretar equivalencias; DATOS conserva autoridad sobre evidencia, deduplicación, cantidades y proporciones.
+
+### `SemanticConsolidator` V2 preparado
+Se definió que `SemanticConsolidator.consolidar(datos)` continuará siendo el único contrato externo. El resto de DATOS no debe conocer dos consolidaciones diferentes.
+
+La versión preparada del `consolidator.py` realiza internamente:
+1. consolidación determinista inicial;
+2. detección semántica conservadora de equivalencias entre hallazgos estructurados;
+3. validación de IDs y grupos propuestos;
+4. fusión sólo de equivalencias aceptadas;
+5. unión y deduplicación de `contenido_id`;
+6. recálculo determinista de cantidades y proporciones;
+7. fallback a V1 si la consolidación semántica avanzada falla.
+
+Las entidades se mantienen en orden alfabético para presentación técnica, evitando que el orden se interprete como ranking.
+
+### Estado exacto al cierre del 24/09/2026
+- `NaN%`: CORREGIDO Y VERIFICADO EN FRONTEND.
+- Resultado semántico t1 persistido anterior: sigue siendo el que muestra actualmente el GET.
+- Nuevo `consolidator.py` V2: PREPARADO, todavía no validado mediante una nueva ejecución integrada desde frontend.
+- El PDF de control posterior confirma que siguen visibles las variantes anteriores; esto no demuestra un fallo del V2, sino que el frontend cargó el último resultado ya persistido y no ofreció reanálisis.
+- La arquitectura 0..N de `ResultadoSemantico` permite conservar la ejecución anterior y guardar una nueva sin borrar historia.
+
+### Próximo paso exacto
+Modificar únicamente `ResultadosIngestaPage.tsx` para ofrecer `Analizar nuevamente` cuando ya existe un resultado semántico. El botón debe reutilizar `analizarResultadoSemantico()` y ejecutar el POST real.
+
+Luego:
+1. reanalizar t1 desde la UI;
+2. verificar ejecución de 13 lotes + consolidación semántica V2;
+3. comprobar reducción real de variantes y coherencia de cantidades/evidencias;
+4. sólo después diseñar la capa de presentación humana y gráficos simples.
+
+No borrar el resultado semántico anterior ni reemplazarlo manualmente. Cada reanálisis debe generar una nueva ejecución persistida y el GET debe recuperar la más reciente.
+
+---
+
+**Última actualización:** 24/09/2026 — checkpoint 8.2 / análisis semántico real integrado y persistido, batching completo t1/t2, frontend operativo, `NaN%` corregido, consolidación semántica automática V2 preparada y pendiente de validación mediante reanálisis desde UI.
+\n\n---\n\n# CHECKPOINT 8.3 — 25/09/2026\n## Auditoría de Presentación Contextual y cierre metodológico pendiente\n\n### Objetivo de esta etapa\nSe auditó la discrepancia entre la clasificación contextual generada por DATOS y una revisión directa de la evidencia original de t1. El objetivo no fue ajustar DATOS a este corpus ni crear aliases/reglas para candidatos concretos, sino identificar reglas generales y reproducibles que permitan cerrar los informes finales con mayor consistencia, exhaustividad y trazabilidad.\n\nSe mantiene congelado el `SemanticConsolidator` V4 para este corpus. Las correcciones derivadas de esta auditoría deben concentrarse en la capa de **Presentación Contextual**, salvo que una prueba posterior demuestre un defecto en otra capa.\n\n### Auditoría directa sobre t1 — caso Rita Soria\nIngesta auditada:\n- `c9db1c31-45fa-4901-873e-c5c3a6da24b4`\n\nLa consulta directa a PostgreSQL encontró **88 contenidos cuyo `texto_original` contiene literalmente `Rita` o `Soria`**. Al cruzarlos con los IDs que la Presentación Contextual había asignado a la opción Rita Soria se obtuvo:\n- 88 menciones literales Rita/Soria;\n- 36 coincidencias recuperadas entre los IDs clasificados por DATOS;\n- 52 contenidos con Rita/Soria que no estaban asignados a esa opción mediante ese cruce textual.\n\nLa Presentación Contextual original informaba 37 evidencias para Rita. La diferencia 37 vs. 36 se explica porque uno de los 37 IDs clasificados no aparece en la búsqueda literal `Rita|Soria`; debe inspeccionarse por ID antes de juzgarlo, porque puede tratarse de una referencia contextual/indirecta válida.\n\nLa auditoría encontró falsos negativos candidatos muy claros, incluyendo formulaciones como:\n- `Voto a Rita Soria ...`;\n- `Voto Rita Soria ...`;\n- `A Rita Soria obvio`;\n- `Rita Soria sin ninguna duda`;\n- numerosas respuestas formadas únicamente por `Rita Soria`, `Rita` o variantes ortográficas equivalentes.\n\nAl mismo tiempo, el conjunto de 52 contiene casos que **no deben clasificarse automáticamente** como respuesta favorable a Rita: críticas, rechazo explícito, comparaciones entre opciones, comentarios sobre quienes la votarían, evaluaciones de varios candidatos y simples menciones. Por lo tanto, buscar nombres no puede convertirse en el clasificador productivo. La búsqueda literal sólo fue una herramienta de auditoría.\n\n### Regla general descubierta: respuesta explícita vs. respuesta contextual\nSe identificó una regla universalizable que debe incorporarse a la Presentación Contextual:\n\n```text\nCuando el Marco contiene una pregunta con opciones explícitas,\nuna evidencia formada únicamente por una de esas opciones puede\nconstituir una respuesta contextual inequívoca.\n\nNo requiere necesariamente verbos como elegir, votar, preferir,\ncomprar, usar o apoyar.\n```\n\nEjemplo abstracto:\n\n```text\nPregunta: ¿Cuál elegís? A / B / C\nRespuesta: B\n```\n\n`B` puede ser una respuesta contextual válida aunque no diga `Elijo B`. Esto debe distinguirse de una mera mención de B dentro de una conversación.\n\nLa regla anterior es general y no debe implementarse como alias o condición específica del corpus político utilizado para la prueba.\n\n### Revisión de `SemanticBatchRunner`\nSe inspeccionó `app/services/semantic/batch_runner.py`. No se encontró evidencia de pérdida física de contenidos entre lotes.\n\nComportamiento confirmado:\n- divide `entrada.contenidos` en lotes de tamaño configurable;\n- ejecuta cada lote independientemente;\n- hace `append` de cada `ResultadoLoteSemantico`;\n- conserva `contenido_ids` por lote;\n- devuelve todos los resultados parciales;\n- no consolida ni persiste por sí mismo.\n\nConclusión provisional: **el batching no está borrando ni reemplazando resultados anteriores**. Debe mantenerse como estrategia técnica, pero nunca como frontera conceptual del corpus.\n\nPrincipio obligatorio:\n\n```text\nProcesar por lotes puede fragmentar el cálculo,\npero nunca debe fragmentar, sustituir ni reducir el corpus.\n```\n\n### Revisión de `_preparar_para_consolidacion`\nSe verificó que `AnalisisSemanticoService._preparar_para_consolidacion()`:\n- serializa todos los lotes;\n- conserva sus `contenido_ids`;\n- construye además `evidencias_contexto` desde **todos los contenidos originales de `entrada.contenidos`**, indexados por `contenido_id`.\n\nPor lo tanto, el consolidador dispone de un índice transitorio completo de evidencia original para resolver ambigüedades. No se encontró aquí la causa de los contenidos omitidos por Presentación.\n\n### Revisión de `generar_presentacion()`\nSe confirmó un dato decisivo: Presentación **no depende solamente del material que sobrevivió a los hallazgos semánticos**. Antes de llamar al provider vuelve a consultar PostgreSQL por todos los `Contenido` de la ingesta y construye una lista con:\n- `contenido_id`;\n- `tipo`;\n- `texto_original`.\n\nLuego envía al `GeminiRelationProvider.interpretar_presentacion()`:\n1. Marco de análisis;\n2. resultado semántico consolidado persistido;\n3. evidencia original de la ingesta.\n\nEsto permite concluir que los contenidos omitidos en el resultado contextual **seguían disponibles al momento de generar la Presentación**. La causa principal auditada se desplaza, por tanto, hacia el contrato de `interpretar_presentacion()` y las validaciones posteriores.\n\n### Problema estructural 1 — contrato contextual no exhaustivo\nEl prompt actual dice `Para cada evidencia`, pero el JSON de salida sólo exige:\n- `opciones[].contenido_ids`;\n- `no_clasificables`.\n\nNo existe una categoría `NO_RESPONDE` ni una validación que obligue a explicar todos los IDs recibidos. En consecuencia, el proveedor puede omitir evidencias sin violar el esquema.\n\nEsto explica el déficit observado en t1:\n- 326 evidencias disponibles informadas por Presentación;\n- 149 clasificables;\n- 114 no clasificables;\n- 149 + 114 = 263;\n- **63 evidencias quedan sin estado contextual explícito**.\n\nEste comportamiento está permitido por el código actual y debe corregirse antes de considerar cerrados los informes finales.\n\n### Problema estructural 2 — `NO_CLASIFICABLE` mezcla situaciones distintas\nLa arquitectura actual no distingue adecuadamente:\n- una evidencia que sí responde a la pregunta pero no permite elegir una única opción;\n- una evidencia que directamente no responde al Marco.\n\nEjemplos conceptuales:\n- `Ninguna` → responde, pero no corresponde a una de las opciones propuestas;\n- `A o B` → responde, pero es ambigua/múltiple;\n- publicidad o discusión ajena a la pregunta → no responde.\n\nContrato propuesto para la próxima corrección:\n\n```text\nRESPONDE_CLASIFICABLE(option)\nRESPONDE_NO_CLASIFICABLE(reason)\nNO_RESPONDE(reason)\nCONFLICTO\n```\n\n`CONFLICTO` debe ser determinado/validado por DATOS cuando un mismo `contenido_id` aparece asignado a más de una opción.\n\n### Problema estructural 3 — conflicto de asignación resuelto por orden\nEn `generar_presentacion()` el código actual mantiene `ids_clasificados` y, al procesar cada opción, elimina IDs ya vistos. Esto produce un comportamiento **first-wins**: si el provider propone la misma evidencia para dos opciones, queda adjudicada a la primera opción recorrida.\n\nEsto es metodológicamente incorrecto porque el orden del JSON no debe decidir la clasificación.\n\nCorrección acordada para la próxima etapa:\n- detectar previamente IDs presentes en más de una opción;\n- retirarlos de todas las opciones;\n- marcarlos como `CONFLICTO` o respuesta ambigua;\n- no incluirlos en el denominador de respuestas inequívocamente clasificables.\n\n### Problema estructural 4 — uso demasiado restrictivo de “explícitamente”\nEl prompt actual indica que sólo debe clasificarse una respuesta cuando la evidencia permita hacerlo `explícitamente`. La auditoría mostró que esta formulación puede producir tratamientos inconsistentes de respuestas contextuales breves.\n\nRedacción conceptual acordada para la corrección:\n\n```text\nClasificá una evidencia respecto del Marco solamente cuando\nla relación entre la evidencia y el Marco permita determinar\nuna respuesta inequívoca.\n\nLa respuesta puede ser:\n- explícita por sí misma; o\n- contextual, cuando su significado como respuesta surge\n  inequívocamente de la pregunta y sus opciones.\n\nNo confundas una mera mención de una opción con una respuesta.\n```\n\nSe conserva como regla fundamental:\n\n```text\nmención ≠ apoyo ≠ preferencia ≠ elección\n```\n\n### Invariante matemática que debe imponer DATOS\nLa exhaustividad no debe quedar confiada al LLM. Python debe validar la salida del proveedor.\n\nPara el universo de evidencias elegibles debe cumplirse:\n\n```text\nRESPONDE_CLASIFICABLE\n+ RESPONDE_NO_CLASIFICABLE\n+ NO_RESPONDE\n+ CONFLICTO\n= TOTAL_EVIDENCIAS_ELEGIBLES\n```\n\nAdemás:\n- cada `contenido_id` debe quedar exactamente en un estado;\n- las categorías deben ser disjuntas;\n- ningún ID inventado puede sobrevivir la validación;\n- ningún ID elegible puede desaparecer silenciosamente;\n- las cantidades y proporciones continúan siendo calculadas por DATOS, no por Gemini.\n\nDebe definirse explícitamente el universo elegible. En t1 existen 326 contenidos y 325 contenidos textuales analizados semánticamente; antes de implementar la invariante se debe decidir de forma determinista si Presentación contextual trabaja con los 325 textos elegibles o con otro subconjunto definido por reglas técnicas explícitas. No debe quedar a criterio del proveedor.\n\n### `GeminiRelationProvider.resolver()` y Consolidator V4\nNo se encontró motivo en esta auditoría para modificar `resolver()` ni para volver a ajustar `SemanticConsolidator` V4. La resolución de relaciones está separada de la Presentación Contextual y su prompt indica que no debe reanalizar el corpus.\n\nDecisión: **no retocar V4 con este corpus**. El segundo corpus/cliente será la prueba posterior de generalización.\n\n### Implicancias para el informe final\nLa Presentación final acordada sigue siendo:\n1. `Resultado de la consulta` — distribución de respuestas/preferencias explícitas o contextuales inequívocas observadas en la evidencia;\n2. `¿Qué está pasando?` — 3 a 5 temas principales consolidados;\n3. `¿Qué dice la gente?` — posturas/expresiones agrupadas y trazables;\n4. `Temas que requieren atención` — emergentes/sensibles, sin convertir alegaciones en hechos;\n5. `Evidencia` — acceso a contenidos originales.\n\nEl gráfico contextual no debe titularse `intención de voto`. Debe presentarse como resultado observado en esta evidencia/captura, sin extrapolación poblacional. El orden de opciones debe provenir del Marco/fuente y no ordenarse como ranking.\n\nLa cantidad mostrada en bloques de presentación no debe confundirse con prevalencia cuando sólo se enviaron/seleccionaron ejemplos. Si se desea frecuencia real por tema, DATOS deberá reconstruirla determinísticamente mediante la unión de los `contenido_id` de los hallazgos originales correspondientes.\n\n### Correcciones exactas pendientes para la próxima sesión\n1. Modificar **sólo la capa de Presentación Contextual** en primera instancia.\n2. En `gemini_relation_provider.py`, reformular `interpretar_presentacion()` para distinguir respuesta explícita, respuesta contextual, respuesta no clasificable y no respuesta.\n3. Hacer exhaustivo el contrato de salida para que toda evidencia elegible tenga estado.\n4. En `analisis_semantico_service.py`, reemplazar `first-wins` por detección determinista de conflictos.\n5. Validar matemáticamente cobertura total, unicidad y disjunción de IDs.\n6. Definir determinísticamente `evidencias_elegibles` antes de invocar/validar al provider.\n7. Corregir lenguaje de presentación para evitar `intención de voto` y expresiones equivalentes que excedan lo observado.\n8. Regenerar **solamente Presentación de t1**, sin volver a ejecutar los 13 batches ni modificar V4.\n9. Comprobar que el nuevo resultado explique el 100% del universo elegible.\n10. Repetir auditoría sobre Gastón y opciones de baja frecuencia (Gerardo, Soledad, Ignacio) para medir falsos positivos/negativos sin tomar ninguna distribución externa como verdad de referencia.\n11. Repetir Presentación sobre t2 y verificar estabilidad metodológica entre capturas.\n12. Sólo después cerrar UI/gráfico/informe final y evaluar persistencia de la Presentación.\n\n### Criterio de éxito para cerrar informes\nLa capa final podrá considerarse lista cuando:\n- ninguna evidencia elegible quede sin estado;\n- ninguna evidencia se cuente en dos opciones;\n- las respuestas contextuales inequívocas se reconozcan consistentemente;\n- menciones, críticas y comparaciones no se conviertan automáticamente en elección;\n- `ninguno`, múltiples opciones y otras respuestas válidas se distingan de contenido ajeno al Marco;\n- cada cifra sea reproducible desde `contenido_id`;\n- las proporciones sean calculadas determinísticamente;\n- la presentación preserve temas emergentes fuera del Marco;\n- el informe sea comprensible para el usuario sin perder acceso a la evidencia y al detalle técnico.\n\n### Estado al cierre del 25/09/2026\n- Auditoría Rita/Soria: **REALIZADA**.\n- Pérdida física por batching: **NO OBSERVADA** en `SemanticBatchRunner` ni en `_preparar_para_consolidacion`.\n- Evidencia original disponible en Presentación: **CONFIRMADO**.\n- Contrato contextual no exhaustivo: **CONFIRMADO**.\n- 63 evidencias t1 sin estado contextual en la salida actual: **CONFIRMADO por aritmética de la salida**.\n- `first-wins` ante asignación múltiple: **CONFIRMADO EN CÓDIGO**.\n- Necesidad de reconocer respuestas contextuales inequívocas: **CONFIRMADA POR AUDITORÍA**.\n- Correcciones de código: **PENDIENTES; deliberadamente no aplicadas hoy**.\n- `SemanticConsolidator` V4: **CONGELADO** para este corpus.\n- Próximo objetivo: corregir Presentación Contextual y cerrar informes finales con cobertura exhaustiva, trazabilidad y reglas generales.\n\n---\n\n**Última actualización:** 25/09/2026 — checkpoint 8.3 / auditoría contextual t1 completada; batching descartado provisionalmente como causa de pérdida de evidencia; falla de exhaustividad y conflicto por orden localizada en Presentación Contextual; reglas generales y plan de corrección documentados para la próxima sesión.\n

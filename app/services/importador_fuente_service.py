@@ -49,7 +49,44 @@ class ResultadoImportacionFuente:
 # ============================================================
 
 class ImportadorFuenteService:
+    
+    @staticmethod
+    def _sanitizar_texto_bd(
+        valor: Any,
+    ) -> str:
+        if valor is None:
+            return ""
 
+        return str(valor).replace("\x00", "").strip()
+
+    @classmethod
+    def _sanitizar_json_bd(
+        cls,
+        valor: Any,
+    ) -> Any:
+        if isinstance(valor, str):
+            return valor.replace("\x00", "")
+
+        if isinstance(valor, dict):
+            return {
+                clave: cls._sanitizar_json_bd(contenido)
+                for clave, contenido in valor.items()
+            }
+
+        if isinstance(valor, list):
+            return [
+                cls._sanitizar_json_bd(contenido)
+                for contenido in valor
+            ]
+
+        if isinstance(valor, tuple):
+            return [
+                cls._sanitizar_json_bd(contenido)
+                for contenido in valor
+            ]
+
+        return valor
+        
     def __init__(self):
         self.ingesta_repository = IngestaRepository()
         self.contexto_repository = ContextoFuenteRepository()
@@ -408,7 +445,7 @@ class ImportadorFuenteService:
                     indices_importados.add(indice)
 
             # ------------------------------------------------
-            # 4. Procesar los 326 registros
+            # 4. Procesar los registros parseados
             # ------------------------------------------------
 
             for numero, registro in enumerate(
@@ -416,10 +453,9 @@ class ImportadorFuenteService:
                 start=1,
             ):
 
-                autor_visible = (
+                autor_visible = self._sanitizar_texto_bd(
                     registro.get("autor_visible")
-                    or ""
-                ).strip()
+                )
 
                 clave_actor = (
                     self.actor_service.normalizar_clave(
@@ -473,15 +509,17 @@ class ImportadorFuenteService:
                 # Firma de observación
                 # --------------------------------------------
 
-                texto_original = (
+                texto_original = self._sanitizar_texto_bd(
                     registro.get("texto_original")
-                    or ""
-                ).strip()
+                )
 
-                fecha_visible = (
+                fecha_visible = self._sanitizar_texto_bd(
                     registro.get("fecha_visible")
-                    or ""
-                ).strip()
+                )
+
+                responde_a_visible = self._sanitizar_texto_bd(
+                    registro.get("responde_a")
+                )
 
                 # --------------------------------------------
                 # Identidad técnica dentro de esta Ingesta
@@ -522,11 +560,13 @@ class ImportadorFuenteService:
                     )
 
                 # --------------------------------------------
-                # Interacciones
+                # Interacciones observables
                 #
-                # No interpretamos todavía qué significa
-                # exactamente el número visible de Facebook.
-                # Preservamos el valor crudo.
+                # El significado exacto del valor depende de
+                # la plataforma y del tipo de contenido.
+                #
+                # El importador no lo interpreta:
+                # preserva el valor observado por el parser.
                 # --------------------------------------------
 
                 interacciones_raw = registro.get(
@@ -567,11 +607,11 @@ class ImportadorFuenteService:
                     autor_visible_original=(
                         autor_visible or None
                     ),
-                    responde_a_visible=registro.get(
-                        "responde_a"
-                    ),
                     texto_original=(
                         texto_original or None
+                    ),
+                    responde_a_visible=(
+                        responde_a_visible or None
                     ),
                     fecha_origen=None,
                     fecha_visible_original=(
@@ -585,15 +625,17 @@ class ImportadorFuenteService:
                         registro.get("truncado", False)
                     ),
                     confianza_extraccion=confianza,
-                    metadata_original={
-                        **(
-                            registro.get(
-                                "metadata_original"
-                            )
-                            or {}
-                        ),
-                        "registro_importacion": numero,
-                    },
+                    metadata_original=self._sanitizar_json_bd(
+                        {
+                            **(
+                                registro.get(
+                                    "metadata_original"
+                                )
+                                or {}
+                            ),
+                            "registro_importacion": numero,
+                        }
+                    ),
                 )
 
                 self.contenido_repository.agregar(

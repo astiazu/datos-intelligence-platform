@@ -14,6 +14,7 @@ from app.models.enums import RolUsuarioCliente, TipoUsuario
 
 from app.repositories.proyecto_repository import ProyectoRepository
 from app.repositories.investigacion_repository import InvestigacionRepository
+from app.repositories.escucha_repository import EscuchaRepository
 
 from app.repositories.universo_repository import UniversoRepository
 from app.repositories.muestra_repository import MuestraRepository
@@ -158,6 +159,32 @@ def verificar_acceso_investigacion(
     )
 
     return investigacion
+
+def verificar_acceso_escucha(
+    db: Session,
+    usuario: Usuario,
+    escucha_id: UUID,
+    roles_permitidos: tuple[RolUsuarioCliente, ...] | None = None,
+):
+    escucha = EscuchaRepository().obtener_por_id(
+        db,
+        escucha_id,
+    )
+
+    if escucha is None or not escucha.activo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Escucha no encontrada.",
+        )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        escucha.cliente_id,
+        roles_permitidos=roles_permitidos,
+    )
+
+    return escucha
 
 def verificar_acceso_universo(
     db: Session,

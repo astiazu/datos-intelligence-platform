@@ -3,7 +3,7 @@
 from uuid import UUID
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, status, File, Form, UploadFile
+from fastapi import APIRouter, Depends, status, File, Form, UploadFile, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_current_user
@@ -170,6 +170,45 @@ def actualizar_ingesta(
         db,
         ingesta_id,
         data,
+    )
+
+@router.delete(
+    "/{ingesta_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def eliminar_ingesta_vacia(
+    ingesta_id: UUID,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user),
+):
+    ingesta = service.obtener(
+        db,
+        ingesta_id,
+    )
+
+    contexto = contexto_service.obtener(
+        db,
+        ingesta.contexto_id,
+    )
+
+    fuente = fuente_service.obtener(
+        db,
+        contexto.fuente_id,
+    )
+
+    verificar_acceso_cliente(
+        db,
+        usuario,
+        fuente.cliente_id,
+    )
+
+    service.eliminar_vacia(
+        db,
+        ingesta.id,
+    )
+
+    return Response(
+        status_code=status.HTTP_204_NO_CONTENT,
     )
 
 @router.post(

@@ -1,4 +1,5 @@
-//  frontend\src\layouts\AppLayout.tsx
+// frontend/src/layouts/AppLayout.tsx
+
 import { useState } from "react";
 
 import type {
@@ -7,12 +8,34 @@ import type {
   Cliente,
   Proyecto,
   InvestigacionResumen,
+  EscuchaResumen,
+  Fuente,
+  ContextoFuente,
+  Ingesta,
 } from "../types";
+
+import type {
+  ResultadoSemanticoPersistido,
+} from "../api/resultadosIngesta";
 
 import { DashboardPage } from "../pages/DashboardPage";
 import { ProyectosPage } from "../pages/ProyectosPage";
 import { ProyectoDetallePage } from "../pages/ProyectoDetallePage";
-import { InvestigacionDetallePage,} from "../pages/InvestigacionDetallePage";
+import { InvestigacionDetallePage } from "../pages/InvestigacionDetallePage";
+import { FuentesPage } from "../pages/FuentesPage";
+import { ContextosFuentePage } from "../pages/ContextosFuentePage";
+import { ContextoDetallePage } from "../pages/ContextoDetallePage";
+import { ResultadosIngestaPage } from "../pages/ResultadosIngestaPage";
+import { InformeEscuchaPage } from "../pages/InformeEscuchaPage";
+import { InformeContextoInicialPage } from "../pages/InformeContextoInicialPage";
+import type {
+  ContextoInicialProyecto,
+  FuenteContextoProyecto,
+  HallazgoContextoProyecto,
+} from "../api/contextoInicialProyecto";
+import { EscuchaDetallePage } from "../pages/EscuchaDetallePage";
+import { EscuchasPage } from "../pages/EscuchasPage";
+
 
 type AppLayoutProps = {
   user: MeResponse;
@@ -20,11 +43,21 @@ type AppLayoutProps = {
   cliente: Cliente | null;
 };
 
+
 type Pagina =
   | "dashboard"
   | "proyectos"
   | "proyecto-detalle"
-  | "investigacion-detalle";
+  | "investigacion-detalle"
+  | "escucha-detalle"
+  | "escucha"
+  | "biblioteca-evidencias"
+  | "contextos-fuente"
+  | "contexto-detalle"
+  | "resultados-ingesta"
+  | "informe-escucha"
+  | "informe-contexto-inicial";
+
 
 export function AppLayout({
   user,
@@ -40,9 +73,54 @@ export function AppLayout({
   ] = useState<Proyecto | null>(null);
 
   const [
-  investigacionSeleccionada,
-  setInvestigacionSeleccionada,
-] = useState<InvestigacionResumen | null>(null);
+    investigacionSeleccionada,
+    setInvestigacionSeleccionada,
+  ] = useState<InvestigacionResumen | null>(null);
+
+  const [
+    escuchaSeleccionada,
+    setEscuchaSeleccionada,
+  ] = useState<EscuchaResumen | null>(null);
+
+  const [
+    fuenteSeleccionada,
+    setFuenteSeleccionada,
+  ] = useState<Fuente | null>(null);
+
+  const [
+    contextoSeleccionado,
+    setContextoSeleccionado,
+  ] = useState<ContextoFuente | null>(null);
+
+  const [
+    ingestaSeleccionada,
+    setIngestaSeleccionada,
+  ] = useState<Ingesta | null>(null);
+
+  const [
+    contextoDesdeEscucha,
+    setContextoDesdeEscucha,
+  ] = useState(false);
+
+  const [
+    resultadoSemanticoInforme,
+    setResultadoSemanticoInforme,
+  ] = useState<ResultadoSemanticoPersistido | null>(null);
+
+  const [
+    contextoInicialInforme,
+    setContextoInicialInforme,
+  ] = useState<ContextoInicialProyecto | null>(null);
+
+  const [
+    fuentesContextoInforme,
+    setFuentesContextoInforme,
+  ] = useState<FuenteContextoProyecto[]>([]);
+
+  const [
+    hallazgosContextoInforme,
+    setHallazgosContextoInforme,
+  ] = useState<HallazgoContextoProyecto[]>([]);
 
   return (
     <div className="app-shell">
@@ -56,6 +134,7 @@ export function AppLayout({
             Intelligence Platform
           </p>
         </div>
+
 
         <nav className="sidebar-nav">
           <div
@@ -71,6 +150,7 @@ export function AppLayout({
             Dashboard
           </div>
 
+
           <div
             className={`nav-item ${
               pagina === "proyectos" ||
@@ -85,6 +165,33 @@ export function AppLayout({
           >
             Proyectos
           </div>
+
+
+          <div
+            className={`nav-item ${
+              pagina === "escucha" ||
+              pagina === "escucha-detalle" ||
+              pagina === "biblioteca-evidencias" ||
+              pagina === "contextos-fuente" ||
+              pagina === "contexto-detalle" ||
+              pagina === "resultados-ingesta" ||
+              pagina === "informe-escucha"
+                ? "active"
+                : ""
+            }`}
+            onClick={() => {
+              setProyectoSeleccionado(null);
+              setEscuchaSeleccionada(null);
+              setIngestaSeleccionada(null);
+              setContextoSeleccionado(null);
+              setFuenteSeleccionada(null);
+              setContextoDesdeEscucha(false);
+              setPagina("escucha");
+            }}
+          >
+            Escucha
+          </div>
+
 
           <div className="nav-item">
             Contactos
@@ -110,8 +217,8 @@ export function AppLayout({
             Analytics
           </div>
 
-          {user.tipo ===
-            "ADMIN_PLATAFORMA" && (
+
+          {user.tipo === "ADMIN_PLATAFORMA" && (
             <>
               <div className="nav-divider" />
 
@@ -127,6 +234,7 @@ export function AppLayout({
         </nav>
       </aside>
 
+
       <main className="app-content">
         {pagina === "dashboard" && (
           <DashboardPage
@@ -135,6 +243,194 @@ export function AppLayout({
             cliente={cliente}
           />
         )}
+
+
+        {pagina === "escucha" &&
+          cliente && (
+            <EscuchasPage
+              cliente={cliente}
+              onAbrirEscucha={(escucha) => {
+                setEscuchaSeleccionada(escucha);
+
+                /*
+                 * Una escucha abierta desde el módulo
+                 * global se trata independientemente
+                 * del proyecto al que pueda estar
+                 * asociada.
+                 */
+                setProyectoSeleccionado(null);
+
+                setContextoDesdeEscucha(false);
+                setPagina("escucha-detalle");
+              }}
+              onAbrirBiblioteca={() => {
+                setFuenteSeleccionada(null);
+                setContextoSeleccionado(null);
+                setIngestaSeleccionada(null);
+                setContextoDesdeEscucha(false);
+
+                setPagina(
+                  "biblioteca-evidencias"
+                );
+              }}
+            />
+          )}
+
+
+        {pagina === "biblioteca-evidencias" &&
+          cliente && (
+            <FuentesPage
+              cliente={cliente}
+              onAbrirFuente={(fuente) => {
+                setFuenteSeleccionada(fuente);
+
+                setPagina(
+                  "contextos-fuente"
+                );
+              }}
+            />
+          )}
+
+
+        {pagina === "contextos-fuente" &&
+          cliente &&
+          fuenteSeleccionada && (
+            <ContextosFuentePage
+              cliente={cliente}
+              fuente={fuenteSeleccionada}
+              onVolver={() => {
+                setFuenteSeleccionada(null);
+
+                setPagina(
+                  "biblioteca-evidencias"
+                );
+              }}
+              onAbrirContexto={(contexto) => {
+                setContextoDesdeEscucha(false);
+                setContextoSeleccionado(
+                  contexto
+                );
+
+                setPagina(
+                  "contexto-detalle"
+                );
+              }}
+            />
+          )}
+
+
+        {pagina === "contexto-detalle" &&
+          cliente &&
+          fuenteSeleccionada &&
+          contextoSeleccionado && (
+            <ContextoDetallePage
+              cliente={cliente}
+              fuente={fuenteSeleccionada}
+              contexto={contextoSeleccionado}
+              onVolver={() => {
+                setContextoSeleccionado(null);
+
+                /*
+                 * Si llegamos al contexto desde una
+                 * escucha, volvemos al detalle de
+                 * esa escucha.
+                 */
+                if (
+                  contextoDesdeEscucha &&
+                  escuchaSeleccionada
+                ) {
+                  setContextoDesdeEscucha(false);
+                  setFuenteSeleccionada(null);
+                  setPagina("escucha-detalle");
+                  return;
+                }
+
+                /*
+                 * Si llegamos desde la biblioteca,
+                 * volvemos a los contextos de la
+                 * fuente.
+                 */
+                setPagina(
+                  "contextos-fuente"
+                );
+              }}
+              onAbrirIngesta={(ingesta) => {
+                setIngestaSeleccionada(ingesta);
+
+                setPagina(
+                  "resultados-ingesta"
+                );
+              }}
+            />
+          )}
+
+
+        {pagina === "resultados-ingesta" &&
+          cliente &&
+          fuenteSeleccionada &&
+          contextoSeleccionado &&
+          ingestaSeleccionada && (
+            <ResultadosIngestaPage
+              cliente={cliente}
+              fuente={fuenteSeleccionada}
+              contexto={contextoSeleccionado}
+              ingesta={ingestaSeleccionada}
+              onVolver={() => {
+                setIngestaSeleccionada(null);
+                setPagina("contexto-detalle");
+              }}
+              onAbrirInforme={(resultado) => {
+                setResultadoSemanticoInforme(resultado);
+                setPagina("informe-escucha");
+              }}
+            />
+          )}
+
+        {pagina === "informe-escucha" &&
+            cliente &&
+            escuchaSeleccionada &&
+            fuenteSeleccionada &&
+            contextoSeleccionado &&
+            ingestaSeleccionada &&
+            resultadoSemanticoInforme && (
+            <InformeEscuchaPage
+              cliente={cliente}
+              escuchaId={escuchaSeleccionada.id}
+              fuente={fuenteSeleccionada}
+              contexto={contextoSeleccionado}
+              ingesta={ingestaSeleccionada}
+              resultadoSemantico={resultadoSemanticoInforme}
+              onVolver={() => {
+                setPagina("resultados-ingesta");
+              }}
+            />
+          )}
+
+        {pagina === "escucha" &&
+          !cliente && (
+            <section className="dashboard-section">
+              <h2>Escucha</h2>
+
+              <p>
+                Para acceder al módulo de escucha
+                es necesario seleccionar un cliente.
+              </p>
+            </section>
+          )}
+
+
+        {pagina === "biblioteca-evidencias" &&
+          !cliente && (
+            <section className="dashboard-section">
+              <h2>Biblioteca de evidencias</h2>
+
+              <p>
+                Para acceder a la biblioteca es
+                necesario seleccionar un cliente.
+              </p>
+            </section>
+          )}
+
 
         {pagina === "proyectos" &&
           cliente && (
@@ -152,26 +448,75 @@ export function AppLayout({
             />
           )}
 
+
         {pagina === "proyecto-detalle" &&
           cliente &&
           proyectoSeleccionado && (
-          <ProyectoDetallePage
-            cliente={cliente}
-            proyecto={proyectoSeleccionado}
-            onVolver={() => {
-              setProyectoSeleccionado(null);
-              setPagina("proyectos");
-            }}
-            onAbrirInvestigacion={(investigacion) => {
-              setInvestigacionSeleccionada(
-                investigacion
-              );
+            <ProyectoDetallePage
+              cliente={cliente}
+              proyecto={proyectoSeleccionado}
+              onProyectoActualizado={(
+                proyectoActualizado
+              ) => {
+                setProyectoSeleccionado(
+                  proyectoActualizado
+                );
+              }}
+              
+              onAbrirInformeContextoInicial={(
+                contexto,
+                fuentes,
+                hallazgos
+              ) => {
+                setContextoInicialInforme(contexto);
+                setFuentesContextoInforme(fuentes);
+                setHallazgosContextoInforme(hallazgos);
 
-              setPagina(
-                "investigacion-detalle"
-              );
-            }}
-          />
+                setPagina("informe-contexto-inicial");
+              }}
+
+              onVolver={() => {
+                setProyectoSeleccionado(null);
+
+                setPagina(
+                  "proyectos"
+                );
+              }}
+              onAbrirInvestigacion={(
+                investigacion
+              ) => {
+                setInvestigacionSeleccionada(
+                  investigacion
+                );
+
+                setPagina(
+                  "investigacion-detalle"
+                );
+              }}
+              onAbrirEscucha={(escucha) => {
+                setEscuchaSeleccionada(
+                  escucha
+                );
+
+                setContextoDesdeEscucha(false);
+
+                setPagina(
+                  "escucha-detalle"
+                );
+              }}
+            />
+          )}
+
+        {pagina === "informe-contexto-inicial" &&
+          contextoInicialInforme && (
+            <InformeContextoInicialPage
+              contextoInicial={contextoInicialInforme}
+              fuentes={fuentesContextoInforme}
+              hallazgos={hallazgosContextoInforme}
+              onVolver={() => {
+                setPagina("proyecto-detalle");
+              }}
+            />
           )}
 
         {pagina === "proyectos" &&
@@ -181,25 +526,119 @@ export function AppLayout({
 
               <p>
                 Para acceder a proyectos es
-                necesario seleccionar un
-                cliente.
+                necesario seleccionar un cliente.
               </p>
             </section>
           )}
-          {pagina === "investigacion-detalle" &&
-            cliente &&
-            proyectoSeleccionado &&
-            investigacionSeleccionada && (
-              <InvestigacionDetallePage
-                cliente={cliente}
-                proyecto={proyectoSeleccionado}
-                investigacion={investigacionSeleccionada}
-                onVolver={() => {
-                  setInvestigacionSeleccionada(null);
-                  setPagina("proyecto-detalle");
-                }}
-              />
-            )}
+
+
+        {pagina === "investigacion-detalle" &&
+          cliente &&
+          proyectoSeleccionado &&
+          investigacionSeleccionada && (
+            <InvestigacionDetallePage
+              cliente={cliente}
+              proyecto={proyectoSeleccionado}
+              investigacion={
+                investigacionSeleccionada
+              }
+              onVolver={() => {
+                setInvestigacionSeleccionada(
+                  null
+                );
+
+                setPagina(
+                  "proyecto-detalle"
+                );
+              }}
+            />
+          )}
+
+
+        {pagina === "escucha-detalle" &&
+          cliente &&
+          escuchaSeleccionada && (
+            <EscuchaDetallePage
+              cliente={cliente}
+              proyecto={proyectoSeleccionado}
+              escucha={escuchaSeleccionada}
+              onEscuchaActualizada={(escuchaActualizada) => {
+                setEscuchaSeleccionada(
+                  escuchaActualizada
+                );
+              }}
+              textoVolver={
+                proyectoSeleccionado
+                  ? "← Volver al proyecto"
+                  : "← Volver a escuchas"
+              }
+              onVolver={() => {
+                /*
+                 * Si el detalle fue abierto desde
+                 * un proyecto, regresamos al
+                 * proyecto.
+                 */
+                if (proyectoSeleccionado) {
+                  setEscuchaSeleccionada(null);
+                  setContextoSeleccionado(null);
+                  setFuenteSeleccionada(null);
+                  setContextoDesdeEscucha(false);
+
+                  setPagina(
+                    "proyecto-detalle"
+                  );
+
+                  return;
+                }
+
+                /*
+                 * Si fue abierto desde el módulo
+                 * global de Escucha, regresamos a
+                 * Mis escuchas.
+                 */
+                setEscuchaSeleccionada(null);
+                setContextoSeleccionado(null);
+                setFuenteSeleccionada(null);
+                setContextoDesdeEscucha(false);
+
+                setPagina("escucha");
+              }}
+              onAbrirEvidencia={(
+                fuente,
+                contexto
+              ) => {
+                setFuenteSeleccionada(fuente);
+                setContextoSeleccionado(
+                  contexto
+                );
+
+                setContextoDesdeEscucha(true);
+
+                setPagina(
+                  "contexto-detalle"
+                );
+              }}
+              onAbrirResultado={(
+                fuente,
+                contexto,
+                ingesta
+              ) => {
+                setFuenteSeleccionada(fuente);
+                setContextoSeleccionado(
+                  contexto
+                );
+                setIngestaSeleccionada(
+                  ingesta
+                );
+
+                setContextoDesdeEscucha(true);
+
+                setPagina(
+                  "resultados-ingesta"
+                );
+              }}
+            />
+          )}
       </main>
     </div>
   );

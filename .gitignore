@@ -40,3 +40,33 @@ origen/
 
 # Copias locales accidentales
 * copy.css
+
+# ==========================================================
+# DATOS - auditorias, backups y artefactos locales
+# ==========================================================
+
+# Auditorias generadas localmente
+_auditorias/
+*_AUDITORIA_*.zip
+*_AUDITORIA_COMPLETA.zip
+auditoria_*.zip
+backend_app.zip
+
+# Resultados y volcados temporales de analisis
+resultado_semantico_*.json
+auditoria_menciones.txt
+
+# Arboles, snapshots y archivos auxiliares de inspeccion
+frontend_arbol.txt
+frontend_base_actual.txt
+*_router_frontend.txt
+schemas_escucha_frontend.txt
+
+# Scripts locales de auditoria / diagnostico / pruebas manuales
+auditar_ingesta.py
+auditoria.py
+backup_datos.py
+generar_auditoria.py
+consolidar_resultado_semantico.py
+consolidar_t1.py
+probar_*.py

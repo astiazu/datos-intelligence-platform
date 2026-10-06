@@ -1,3 +1,5 @@
+// frontend\src\types\index.ts
+
 export type LoginResponse = {
   access_token: string;
   token_type: string;
@@ -31,6 +33,7 @@ export type Proyecto = {
   cliente_id: string;
   nombre: string;
   descripcion: string | null;
+  marco_analisis: string | null;  
   creado_en: string;
 };
 
@@ -288,4 +291,248 @@ export type Respuesta = {
 
   creado_en: string;
   actualizado_en: string;
+};
+
+// ======================================================
+// ESCUCHA
+// ======================================================
+
+export type Fuente = {
+  id: string;
+  cliente_id: string;
+
+  nombre: string;
+  descripcion: string | null;
+
+  tipo: string;
+  canal: string;
+
+  configuracion: Record<string, unknown> | null;
+
+  activo: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+export type ContextoFuente = {
+  id: string;
+  fuente_id: string;
+
+  tipo: string;
+
+  titulo: string | null;
+  descripcion: string | null;
+
+  contenido_original: string | null;
+
+  url_origen: string | null;
+  id_externo: string | null;
+
+  fecha_origen: string | null;
+
+  metadata_original: Record<string, unknown> | null;
+
+  activo: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+export type Ingesta = {
+  id: string;
+  contexto_id: string;
+
+  metodo: string;
+  fecha_captura: string;
+
+  archivo_nombre: string | null;
+  archivo_hash: string | null;
+  archivo_referencia: string | null;
+
+  parser: string | null;
+  parser_version: string | null;
+
+  estado: string;
+  extraccion_archivo: string;
+  completitud_fuente: string;
+
+  cantidad_registros: number;
+
+  metadata_ingesta: Record<string, unknown> | null;
+
+  creado_en: string;
+};
+
+export type Contenido = {
+  id: string;
+
+  ingesta_id: string;
+  contexto_id: string;
+
+  actor_fuente_id: string | null;
+  contenido_padre_id: string | null;
+
+  id_externo: string | null;
+
+  tipo: string;
+
+  autor_visible_original: string | null;
+  responde_a_visible: string | null;
+
+  texto_original: string | null;
+
+  fecha_origen: string | null;
+  fecha_visible_original: string | null;
+
+  interacciones: Record<string, unknown> | null;
+
+  editado: boolean;
+  truncado: boolean;
+
+  confianza_extraccion: string;
+
+  metadata_original: Record<string, unknown> | null;
+
+  creado_en: string;
+};
+
+export type ActorFuente = {
+  id: string;
+  fuente_id: string;
+
+  id_externo: string | null;
+
+  nombre_visible: string | null;
+  clave_normalizada: string | null;
+
+  metadata_original: Record<string, unknown> | null;
+
+  primera_aparicion: string | null;
+  ultima_aparicion: string | null;
+
+  activo: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+export type InvestigacionContexto = {
+  investigacion_id: string;
+  contexto_id: string;
+
+  rol: string | null;
+  notas: string | null;
+
+  creado_en: string;
+};
+
+// ============================================================
+// ESCUCHA - RESULTADOS DE INGESTA
+// ============================================================
+
+export type ResultadoIngestaInfo = {
+  id: string;
+  contexto_id: string;
+  metodo: string;
+  estado: string;
+  archivo_nombre: string | null;
+  fecha_captura: string;
+  parser: string | null;
+  parser_version: string | null;
+  cantidad_registros_declarados: number;
+};
+
+export type ResultadoIngestaResumen = {
+  total_contenidos: number;
+  publicaciones: number;
+  comentarios: number;
+  respuestas: number;
+  mensajes: number;
+  otros: number;
+  actores_unicos: number;
+};
+
+export type ResultadoIngestaCobertura = {
+  con_interaccion_visible: number;
+  sin_interaccion_visible: number;
+  editados: number;
+  truncados: number;
+  no_truncados: number;
+};
+
+export type ResultadoIngestaCalidad = {
+  con_texto: number;
+  con_autor: number;
+  con_actor: number;
+  con_fecha_visible: number;
+  con_fecha_normalizada: number;
+
+  confianza_alta: number;
+  confianza_media: number;
+  confianza_baja: number;
+  confianza_no_determinada: number;
+
+  porcentaje_confianza_alta: number;
+  porcentaje_texto_recuperado: number;
+  porcentaje_autor_identificado: number;
+};
+
+export type ResultadoIngestaTipoContenido = {
+  tipo: string;
+  cantidad: number;
+};
+
+export type ResultadoIngestaActividadActor = {
+  actor_fuente_id: string;
+  autor: string;
+  intervenciones: number;
+};
+
+export type ResultadoIngestaDistribucionActividad = {
+  intervenciones: number;
+  cantidad_actores: number;
+};
+
+export type ResultadoIngestaInteracciones = {
+  registros_con_dato_visible: number;
+  registros_numericos: number;
+  registros_ambiguos: number;
+  total_visible_normalizado: number;
+};
+
+export type ResultadosIngesta = {
+  ingesta: ResultadoIngestaInfo;
+  resumen: ResultadoIngestaResumen;
+  cobertura: ResultadoIngestaCobertura;
+  calidad: ResultadoIngestaCalidad;
+
+  distribucion_tipos: ResultadoIngestaTipoContenido[];
+
+  actividad_actores: ResultadoIngestaActividadActor[];
+
+  distribucion_actividad_actores:
+    ResultadoIngestaDistribucionActividad[];
+
+  interacciones: ResultadoIngestaInteracciones;
+};
+
+export type Escucha = {
+  id: string;
+  cliente_id: string;
+  proyecto_id: string | null;
+  nombre: string;
+  descripcion: string | null;
+  marco_analisis: string | null;
+  activo: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+export type EscuchaResumen = {
+  id: string;
+  cliente_id: string;
+  proyecto_id: string | null;
+  nombre: string;
+  descripcion: string | null;
+  marco_analisis: string | null;
+  activo: boolean;
+  creado_en: string;
 };

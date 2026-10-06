@@ -166,3 +166,9 @@ class Ingesta(Base):
         "Contenido",
         back_populates="ingesta",
     )
+
+    resultados_semanticos = relationship(
+        "ResultadoSemantico",
+        back_populates="ingesta",
+        cascade="all, delete-orphan",
+    )    

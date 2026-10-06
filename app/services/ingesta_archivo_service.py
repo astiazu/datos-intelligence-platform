@@ -31,9 +31,6 @@ from app.services.parsers.fuente_parser import FuenteParser
 
 class IngestaArchivoService:
 
-    PARSER_NOMBRE = "DATOS Facebook PDF Parser"
-    PARSER_VERSION = "1.0"
-
     def __init__(self):
         self.ingesta_service = IngestaService()
         self.contexto_service = ContextoFuenteService()
@@ -62,7 +59,11 @@ class IngestaArchivoService:
             db,
             contexto.fuente_id,
         )
-
+        parser_nombre, parser_version = (
+            self.parser.obtener_identidad_parser_pdf(
+                fuente.canal
+            )
+        )
         # -------------------------------------------------
         # 2. Validar archivo recibido
         # -------------------------------------------------
@@ -133,8 +134,8 @@ class IngestaArchivoService:
                     archivo_nombre=nombre_original,
                     archivo_hash=archivo_hash,
                     archivo_referencia=None,
-                    parser=self.PARSER_NOMBRE,
-                    parser_version=self.PARSER_VERSION,
+                    parser=parser_nombre,
+                    parser_version=parser_version,
                     estado=EstadoIngesta.PENDIENTE,
                     extraccion_archivo=(
                         EstadoExtraccionArchivo.PENDIENTE

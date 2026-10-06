@@ -5,6 +5,16 @@ from app.models.contacto import Contacto
 from app.models.investigacion import Investigacion
 from app.models.muestra import Muestra, MuestraMiembro
 from app.models.proyecto import Proyecto
+from app.models.contexto_inicial_proyecto import ContextoInicialProyecto
+from app.models.plan_investigacion_contexto import (
+    PlanInvestigacionContexto,
+)
+from app.models.fuente_contexto_proyecto import (
+    FuenteContextoProyecto,
+)
+from app.models.hallazgo_contexto_proyecto import (
+    HallazgoContextoProyecto,
+)
 from app.models.universo import UniversoMiembro, UniversoSnapshot
 from app.models.encuesta import (
     Encuesta,
@@ -23,7 +33,11 @@ from app.models.fuente import Fuente
 from app.models.contexto_fuente import ContextoFuente
 from app.models.actor_fuente import ActorFuente
 from app.models.ingesta import Ingesta
+from app.models.resultado_semantico import ResultadoSemantico
+from app.models.presentacion_contextual import PresentacionContextual
 from app.models.contenido import Contenido
+from app.models.escucha import Escucha
+from app.models.escucha_contexto import EscuchaContexto
 from app.models.investigacion_contexto import InvestigacionContexto
 
 __all__ = [
@@ -34,6 +48,10 @@ __all__ = [
     "Muestra",
     "MuestraMiembro",
     "Proyecto",
+    "ContextoInicialProyecto",
+    "PlanInvestigacionContexto", 
+    "FuenteContextoProyecto",
+    "HallazgoContextoProyecto",  
     "UniversoMiembro",
     "UniversoSnapshot",
     "Encuesta",
@@ -51,6 +69,10 @@ __all__ = [
     "ContextoFuente",
     "ActorFuente",
     "Ingesta",
+    "ResultadoSemantico",  
+    "PresentacionContextual",  
     "Contenido",
+    "Escucha",
+    "EscuchaContexto",    
     "InvestigacionContexto",    
 ]
