@@ -34,6 +34,11 @@ import type {
   HallazgoContextoProyecto,
 } from "../api/contextoInicialProyecto";
 import { EscuchaDetallePage } from "../pages/EscuchaDetallePage";
+import { ObservacionDigitalDetallePage } from "../pages/ObservacionDigitalDetallePage";
+
+import type {
+  ObservacionDigital,
+} from "../api/observacionesDigitales";
 import { EscuchasPage } from "../pages/EscuchasPage";
 
 
@@ -50,6 +55,7 @@ type Pagina =
   | "proyecto-detalle"
   | "investigacion-detalle"
   | "escucha-detalle"
+  | "observacion-digital-detalle"
   | "escucha"
   | "biblioteca-evidencias"
   | "contextos-fuente"
@@ -81,6 +87,11 @@ export function AppLayout({
     escuchaSeleccionada,
     setEscuchaSeleccionada,
   ] = useState<EscuchaResumen | null>(null);
+  
+  const [
+    observacionDigitalSeleccionada,
+    setObservacionDigitalSeleccionada,
+  ] = useState<ObservacionDigital | null>(null);
 
   const [
     fuenteSeleccionada,
@@ -502,6 +513,37 @@ export function AppLayout({
 
                 setPagina(
                   "escucha-detalle"
+                );
+              }}
+               onAbrirObservacionDigital={(
+                observacion
+              ) => {
+                setObservacionDigitalSeleccionada(
+                  observacion
+                );
+
+                setPagina(
+                  "observacion-digital-detalle"
+                );
+              }}
+            />
+          )}
+          
+        {pagina === "observacion-digital-detalle" &&
+          proyectoSeleccionado &&
+          observacionDigitalSeleccionada && (
+            <ObservacionDigitalDetallePage
+              proyecto={proyectoSeleccionado}
+              observacion={
+                observacionDigitalSeleccionada
+              }
+              onVolver={() => {
+                setObservacionDigitalSeleccionada(
+                  null
+                );
+
+                setPagina(
+                  "proyecto-detalle"
                 );
               }}
             />

@@ -20,6 +20,10 @@ import {
 
 import { InvestigacionesProyecto } from "./InvestigacionesProyecto";
 import { EscuchasProyecto } from "./EscuchasProyecto";
+import { ObservacionesDigitalesProyecto } from "./ObservacionesDigitalesProyecto";
+
+import type { ObservacionDigital, } from "../api/observacionesDigitales";
+
 import { GraficoEvolucionProyecto } from "../components/proyectos/GraficoEvolucionProyecto";
 import type { InvestigacionResumen } from "../types";
 
@@ -40,6 +44,10 @@ type ProyectoDetallePageProps = {
     escucha: EscuchaResumen
   ) => void;
 
+  onAbrirObservacionDigital: (
+    observacion: ObservacionDigital
+  ) => void;
+
   onAbrirInformeContextoInicial: (
     contexto: ContextoInicialProyecto,
     fuentes: FuenteContextoProyecto[],
@@ -54,6 +62,7 @@ export function ProyectoDetallePage({
   onProyectoActualizado,  
   onAbrirInvestigacion,
   onAbrirEscucha,  
+  onAbrirObservacionDigital,
   onAbrirInformeContextoInicial,
 }: ProyectoDetallePageProps) {
   // Nuevo: acepto el contexto
@@ -472,6 +481,12 @@ export function ProyectoDetallePage({
             proyecto={proyecto}
             onAbrirEscucha={onAbrirEscucha}
           />
+          <ObservacionesDigitalesProyecto
+            proyecto={proyecto}
+            onAbrirObservacion={
+              onAbrirObservacionDigital
+            }
+          />          
         </div>
       </section>
 

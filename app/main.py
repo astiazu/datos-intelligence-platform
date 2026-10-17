@@ -12,6 +12,17 @@ from app.api.routes.planes_investigacion_contexto import (
 from app.api.routes.contextos_iniciales_proyecto import (
     router as contextos_iniciales_proyecto_router,
 )
+# == Observaciones Digitales ==
+from app.api.routes.observaciones_digitales_proyecto import (
+    router as observaciones_digitales_proyecto_router,
+)
+from app.api.routes.identificadores_observacion_digital import (
+    router as identificadores_observacion_digital_router,
+)
+from app.api.routes.ejecuciones_observacion_digital import (
+    router as ejecuciones_observacion_digital_router,
+)
+
 from app.api.routes.contactos import router as contactos_router
 from app.api.routes.investigaciones import router as investigaciones_router
 from app.api.routes.universo_router import router as universo_router
@@ -33,7 +44,9 @@ from app.api.routes.ingesta_router import router as ingesta_router
 from app.api.routes.contenido_router import router as contenido_router
 from app.api.routes.actor_fuente_router import router as actor_fuente_router
 from app.api.routes.resultados_ingesta_router import router as resultados_ingesta_router
-
+from app.api.routes.capturas_sociales_observacion import (
+    router as capturas_sociales_router,
+)
 
 from app.core.config import settings
 
@@ -83,6 +96,10 @@ app.include_router(ingesta_router)
 app.include_router(contenido_router)
 app.include_router(actor_fuente_router)
 app.include_router(resultados_ingesta_router)
+app.include_router(observaciones_digitales_proyecto_router)
+app.include_router(identificadores_observacion_digital_router)
+app.include_router(ejecuciones_observacion_digital_router)
+app.include_router(capturas_sociales_router)
 
 @app.get("/")
 def root():

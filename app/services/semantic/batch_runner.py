@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import time
+from uuid import UUID
+
 from app.schemas.entrada_semantica import EntradaSemantica
 from app.schemas.resultado_semantico import ResultadoSemanticoV1
+from app.schemas.clasificacion_observatorio import (
+    ClasificacionObservatorio,
+    validar_cobertura_clasificacion,
+)
 from app.services.semantic.base import SemanticBackend
+
 
 
 @dataclass
@@ -17,7 +24,18 @@ class ResultadoLoteSemantico:
     contenido_ids: list[str]
     resultado: ResultadoSemanticoV1 | None
     error: str | None = None
+    clasificacion_observatorio: ClasificacionObservatorio | None = None
 
+
+@dataclass
+class ResultadoClasificacionesObservatorio:
+    estado: str
+    clasificacion: ClasificacionObservatorio
+    total_esperados: int
+    total_clasificados: int
+    contenido_ids_clasificados: list[str]
+    contenido_ids_pendientes: list[str]
+    lotes_fallidos: list[int]
 
 class SemanticBatchRunner:
     """
@@ -47,10 +65,31 @@ class SemanticBatchRunner:
         self._backend = backend
         self._tamano_lote = tamano_lote
 
+
     def ejecutar(
         self,
         entrada: EntradaSemantica,
+        *,
+        modo_observatorio: bool = False,
     ) -> list[ResultadoLoteSemantico]:
+
+
+        if modo_observatorio:
+            if (
+                (entrada.contexto.metadata or {}).get("modo_analisis")
+                != "OBSERVATORIO_DIGITAL"
+            ):
+                raise ValueError(
+                    "El modo Observatorio requiere un contexto "
+                    "OBSERVATORIO_DIGITAL."
+                )
+
+            if not callable(
+                getattr(self._backend, "analizar_observatorio", None)
+            ):
+                raise ValueError(
+                    "El backend no implementa analizar_observatorio."
+                )
 
         contenidos = entrada.contenidos
 
@@ -90,17 +129,35 @@ class SemanticBatchRunner:
 
             max_intentos = 3
             resultado = None
+            clasificacion_observatorio = None
             ultimo_error: Exception | None = None
 
             for intento in range(1, max_intentos + 1):
                 try:
-                    resultado = self._backend.analizar(
-                        entrada_lote
-                    )
+
+                    if modo_observatorio:
+                        (
+                            resultado,
+                            clasificacion_observatorio,
+                        ) = self._backend.analizar_observatorio(
+                            entrada_lote
+                        )
+                        if clasificacion_observatorio is None:
+                            raise ValueError(
+                                "El backend no devolvió clasificaciones "
+                                "del Observatorio."
+                            )
+                    else:
+                        resultado = self._backend.analizar(
+                            entrada_lote
+                        )
+
                     ultimo_error = None
                     break
 
                 except Exception as exc:
+                    resultado = None
+                    clasificacion_observatorio = None
                     ultimo_error = exc
 
                     print(
@@ -131,6 +188,7 @@ class SemanticBatchRunner:
                         ],
                         resultado=resultado,
                         error=None,
+                        clasificacion_observatorio=clasificacion_observatorio,
                     )
                 )
 
@@ -163,3 +221,107 @@ class SemanticBatchRunner:
                 )
 
         return resultados
+
+
+def reunir_clasificaciones_observatorio(
+    lotes: list[ResultadoLoteSemantico],
+    ids_esperados: set[UUID],
+) -> ResultadoClasificacionesObservatorio:
+    """
+    Reúne clasificaciones individuales del Observatorio.
+
+    No consolida hallazgos semánticos.
+    No llama a Gemini.
+    No persiste información.
+
+    Rechaza inconsistencias de identificadores.
+    Conserva resultados válidos ante fallos de otros lotes.
+    """
+    if not ids_esperados:
+        raise ValueError(
+            "Se requieren identificadores esperados."
+        )
+
+    clasificaciones = []
+    ids_clasificados: set[UUID] = set()
+    ids_asignados: set[UUID] = set()
+    lotes_fallidos: list[int] = []
+
+    for lote in lotes:
+        ids_lote = [
+            UUID(contenido_id)
+            for contenido_id in lote.contenido_ids
+        ]
+        conjunto_lote = set(ids_lote)
+
+        if len(ids_lote) != len(conjunto_lote):
+            raise ValueError(
+                f"El lote {lote.numero_lote} contiene IDs duplicados."
+            )
+
+        if not conjunto_lote.issubset(ids_esperados):
+            raise ValueError(
+                f"El lote {lote.numero_lote} contiene IDs desconocidos."
+            )
+
+        if ids_asignados.intersection(conjunto_lote):
+            raise ValueError(
+                "Existen contenidos asignados a más de un lote."
+            )
+
+        ids_asignados.update(conjunto_lote)
+
+        if lote.resultado is None:
+            if lote.clasificacion_observatorio is not None:
+                raise ValueError(
+                    f"El lote {lote.numero_lote} tiene clasificaciones "
+                    "sin resultado semántico."
+                )
+
+            lotes_fallidos.append(lote.numero_lote)
+            continue
+
+        if lote.clasificacion_observatorio is None:
+            raise ValueError(
+                f"El lote {lote.numero_lote} no contiene "
+                "clasificaciones del Observatorio."
+            )
+
+        validar_cobertura_clasificacion(
+            lote.clasificacion_observatorio,
+            conjunto_lote,
+        )
+
+        clasificaciones.extend(
+            lote.clasificacion_observatorio.clasificaciones
+        )
+        ids_clasificados.update(conjunto_lote)
+
+    pendientes = ids_esperados - ids_clasificados
+
+    clasificacion_reunida = ClasificacionObservatorio(
+        clasificaciones=clasificaciones
+    )
+
+    if not ids_clasificados:
+        estado = "FALLIDO"
+    elif pendientes:
+        estado = "PARCIAL"
+    else:
+        estado = "COMPLETO"
+
+    return ResultadoClasificacionesObservatorio(
+        estado=estado,
+        clasificacion=clasificacion_reunida,
+        total_esperados=len(ids_esperados),
+        total_clasificados=len(ids_clasificados),
+        contenido_ids_clasificados=sorted(
+            str(identificador)
+            for identificador in ids_clasificados
+        ),
+        contenido_ids_pendientes=sorted(
+            str(identificador)
+            for identificador in pendientes
+        ),
+        lotes_fallidos=lotes_fallidos,
+    )

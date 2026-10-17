@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+docs/*token*
+docs/*Token*
 
 # Python
 .venv/
@@ -70,3 +72,39 @@ generar_auditoria.py
 consolidar_resultado_semantico.py
 consolidar_t1.py
 probar_*.py
+
+# ==========================================================
+# DATOS - checkpoint P4.8.9 (17/10/2026)
+# Evidencias, respaldos y archivos locales
+# ==========================================================
+
+# Capturas y análisis sociales locales
+/capturas/
+
+# Respaldos y copias locales
+/DATOS_MASTER_checkpoint_*.zip
+/_migracion_docs/
+/*.bak
+*.bak_*
+*.py.bak
+*.py.old
+
+# Copias de componentes y servicios
+* (old).py
+
+# Archivos de inspección local
+/arbol_proyecto.txt
+/estructura_backend_p3.txt
+
+# Respaldos de bases de datos
+*.dump
+*.backup
+*.sql.gz
+
+# Copias antiguas de servicios
+*(old).py
+
+# Piloto historico Mina Clavero - datos locales
+/frontend/src/data/minaClaveroPilotoO1.json
+/frontend/src/components/InformeObservatorioPiloto.tsx
+/frontend/public/datos/piloto_mina_clavero_O1.html

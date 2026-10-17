@@ -115,6 +115,12 @@ class SemanticConsolidator:
                 )
             )
 
+        # P4.8.7: dimensiones contextuales por fuera de las categorías
+        # universales. No participan de equivalencias entre destinatarios.
+        dimensiones = self._consolidar_dimensiones_contextuales(datos)
+        if dimensiones:
+            salida["dimensiones_contextuales"] = dimensiones
+
         if not self._hay_candidatos_semanticos(
             salida["hallazgos"]
         ):
@@ -143,7 +149,10 @@ class SemanticConsolidator:
             lectura_analitica = resolucion_global.get(
                 "lectura_analitica"
             )
-
+            salida["auditoria_consolidacion"] = resolucion_global.get(
+                "auditoria_consolidacion",
+                {},
+            )
         except Exception as exc:
             # El fallo de la capa avanzada nunca destruye
             # el resultado determinista válido.
@@ -226,10 +235,100 @@ class SemanticConsolidator:
             ][categoria] = otras_relaciones
 
         salida["hallazgos"] = hallazgos_finales
+        auditoria = salida.get("auditoria_consolidacion", {})
+        categorias_auditoria = auditoria.get("categorias", {})
 
+        for categoria in CATEGORIAS:
+            hallazgos_categoria = hallazgos_finales.get(categoria, [])
+
+            fusiones = [
+                hallazgo
+                for hallazgo in hallazgos_categoria
+                if hallazgo.get("consolidacion_semantica") is True
+            ]
+
+            detalle = categorias_auditoria.setdefault(categoria, {})
+            detalle["fusiones_efectivas"] = len(fusiones)
+            detalle["hallazgos_originales_fusionados"] = sum(
+                len(hallazgo.get("hallazgos_origen_ids", []))
+                for hallazgo in fusiones
+            )
         if lectura_analitica:
             salida["lectura_analitica"] = lectura_analitica
 
+        return salida
+
+    def _consolidar_dimensiones_contextuales(
+        self,
+        datos: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Conserva dimensiones del Marco con evidencias verificadas.
+
+        No fusiona destinatarios distintos ni calcula proporciones sobre
+        universos cuya cobertura no esté demostrada.
+        """
+        dimensiones: dict[str, dict[str, Any]] = {}
+        for lote in datos.get("lotes", []):
+            resultado = lote.get("resultado") or {}
+            contexto = resultado.get("hallazgos_contextuales") or {}
+            ids_lote = {str(i) for i in lote.get("contenido_ids", [])}
+            for dimension in contexto.get("dimensiones_contextuales", []):
+                nombre = str(dimension.get("nombre") or "").strip()
+                if not nombre:
+                    continue
+                # Mantener la denominación original del Marco.
+                clave_dimension = self._normalizar(nombre)
+                if not clave_dimension:
+                    continue
+                destino = dimensiones.setdefault(clave_dimension, {
+                    "nombre": nombre,
+                    "descripcion": dimension.get("descripcion"),
+                    "origen": dimension.get("origen", "MODELO_SEMANTICO"),
+                    "hallazgos": {},
+                })
+                for hallazgo in dimension.get("hallazgos", []):
+                    etiqueta = str(hallazgo.get("etiqueta") or "").strip()
+                    if not etiqueta:
+                        continue
+                    # La etiqueta incluye destinatario y valoración.
+                    # Nunca fusionar etiquetas diferentes por similitud LLM.
+                    clave = self._normalizar(etiqueta)
+                    grupo = destino["hallazgos"].setdefault(clave, {
+                        "etiqueta": etiqueta,
+                        "descripciones_observadas": [],
+                        "evidencias": {},
+                    })
+                    descripcion = hallazgo.get("descripcion")
+                    if descripcion and descripcion not in grupo["descripciones_observadas"]:
+                        grupo["descripciones_observadas"].append(descripcion)
+                    for evidencia in hallazgo.get("evidencias", []):
+                        if not isinstance(evidencia, dict):
+                            continue
+                        identificador = str(evidencia.get("contenido_id") or "")
+                        if not identificador or (ids_lote and identificador not in ids_lote):
+                            continue
+                        self._agregar_evidencia(grupo["evidencias"], evidencia)
+
+        salida = []
+        for dimension in dimensiones.values():
+            hallazgos = []
+            for grupo in dimension["hallazgos"].values():
+                evidencias = list(grupo["evidencias"].values())
+                if not evidencias:
+                    continue
+                hallazgos.append({
+                    "etiqueta": grupo["etiqueta"],
+                    "descripciones_observadas": grupo["descripciones_observadas"],
+                    "cantidad_evidencias": len(evidencias),
+                    "evidencias": evidencias,
+                })
+            if hallazgos:
+                salida.append({
+                    "nombre": dimension["nombre"],
+                    "descripcion": dimension["descripcion"],
+                    "origen": dimension["origen"],
+                    "hallazgos": hallazgos,
+                })
         return salida
 
     # ============================================================
@@ -427,6 +526,8 @@ class SemanticConsolidator:
         propuesta_total: dict[str, list[dict[str, Any]]] = {
             categoria: [] for categoria in CATEGORIAS
         }
+        
+        auditoria_categorias: dict[str, dict[str, int]] = {}
 
         for categoria in CATEGORIAS:
             items = hallazgos.get(categoria, [])
@@ -439,9 +540,20 @@ class SemanticConsolidator:
                 hallazgos=items,
                 permitir_incierto=False,
             )
-            propuesta_total[categoria] = (
-                self._depurar_relaciones_categoria(validada)
+            depuradas = self._depurar_relaciones_categoria(validada)
+            propuesta_total[categoria] = depuradas
+
+            cantidad_recibida = (
+                len(propuestas) if isinstance(propuestas, list) else 0
             )
+
+            auditoria_categorias[categoria] = {
+                "propuestas_recibidas": cantidad_recibida,
+                "propuestas_validadas": len(validada),
+                "relaciones_aceptadas": len(depuradas),
+                "descartadas_validacion": cantidad_recibida - len(validada),
+                "descartadas_depuracion": len(validada) - len(depuradas),
+            }
 
         lectura = self._validar_lectura_analitica(
             respuesta.get("lectura_analitica"),
@@ -451,6 +563,10 @@ class SemanticConsolidator:
         return {
             "relaciones": propuesta_total,
             "lectura_analitica": lectura,
+            "auditoria_consolidacion": {
+                "version": "1.0",
+                "categorias": auditoria_categorias,
+            },
         }
 
     @staticmethod
@@ -908,6 +1024,10 @@ class SemanticConsolidator:
             "cantidad_hallazgos_fusionados": (
                 len(miembros)
             ),
+            "hallazgos_origen_ids": [
+                str(miembro["_hallazgo_id"])
+                for miembro in miembros
+            ],
         }
 
     # ============================================================

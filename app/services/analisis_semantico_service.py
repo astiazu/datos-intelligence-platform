@@ -1538,6 +1538,149 @@ class AnalisisSemanticoService:
             },
         }
 
+    def presentar_observatorio_historico(
+        self,
+        *,
+        marco_congelado: str,
+        informe: dict[str, Any],
+        captura_id: str,
+    ) -> dict[str, Any]:
+        """Presenta una clasificación histórica YA guardada, sin Gemini.
+
+        No incorpora la captura a un corte ni modifica su estado.
+        El plan es exploratorio: no inventa una interpretación del Marco.
+        """
+        from collections import Counter
+
+        if not marco_congelado.strip():
+            raise ValueError("La ejecución no tiene Marco congelado.")
+        if informe.get("tipo") != "CLASIFICACION_INDIVIDUAL_HISTORICA_SIN_PERSISTENCIA":
+            raise ValueError("El informe no es una clasificación histórica compatible.")
+        if informe.get("dentro_periodo_corte") is not False:
+            raise ValueError("Este método sólo admite evidencia histórica externa al corte.")
+
+        clasificaciones = informe.get("clasificaciones")
+        referencias = informe.get("referencias_por_contenido_id")
+        if not isinstance(clasificaciones, list) or not isinstance(referencias, dict):
+            raise ValueError("El informe carece de evidencia auditable.")
+        ids = [str(item.get("contenido_id") or "") for item in clasificaciones]
+        if not ids or any(not item for item in ids) or len(ids) != len(set(ids)):
+            raise ValueError("Las clasificaciones tienen identificadores inválidos o duplicados.")
+        if set(ids) != set(referencias):
+            raise ValueError("No coinciden clasificaciones y referencias originales.")
+        if len(ids) != informe.get("total_analizados"):
+            raise ValueError("No coincide el total analizado con las clasificaciones.")
+
+        conteos = Counter(str(item.get("valoracion_dirigida") or "INDETERMINABLE")
+                          for item in clasificaciones)
+        distribucion = dict(sorted(conteos.items()))
+        if distribucion != informe.get("distribucion"):
+            raise ValueError("La distribución guardada no coincide con las evidencias.")
+        resultado_contextual = {
+            "tipo_estructura": "OTRA",
+            "total_elegibles": len(ids),
+            "total_clasificable": len(ids),
+            "distribucion_valoracion_dirigida": distribucion,
+        }
+        plan = self.plan_informe_contextual.construir(
+            contexto_interpretado={"estructura": "OTRA", "foco": marco_congelado},
+            resultado_contextual=resultado_contextual,
+            resultado_semantico=None,
+        )
+        return {
+            "tipo": "INFORME_SOCIAL_HISTORICO",
+            "estado": "HISTORICO_FUERA_DEL_CORTE",
+            "captura_id": captura_id,
+            "ejecucion_referencia": informe.get("ejecucion_referencia"),
+            "marco_analisis": marco_congelado,
+            "identidad": informe.get("identidad"),
+            "plataforma": informe.get("plataforma"),
+            "fecha_publicacion": informe.get("fecha_publicacion"),
+            "resultado_contextual": resultado_contextual,
+            "plan_informe": plan,
+            "distribucion": distribucion,
+            "total_analizados": len(ids),
+            "excluidos": informe.get("excluidos") or [],
+            "clasificaciones": clasificaciones,
+            "referencias_por_contenido_id": referencias,
+            "advertencia": (
+                "Captura histórica fuera del período del corte. No representa "
+                "un resultado del corte ni un punto de la curva temporal. "
+                "Las valoraciones dirigidas no equivalen al tono general."
+            ),
+        }
+
+    def presentar_observatorio_desde_analisis(
+        self, *, marco_congelado: str, analisis: dict[str, Any],
+        entrada, cobertura: dict[str, Any], captura_id: str,
+    ) -> dict[str, Any]:
+        """Reconstruye un informe desde evidencia y análisis ya guardados.
+
+        No ejecuta Gemini, no incorpora datos a un corte y no usa JSON de React.
+        Rechaza cualquier desacople entre evidencia y clasificación.
+        """
+        from collections import Counter
+        from app.schemas.clasificacion_observatorio import ClasificacionObservatorio
+
+        if not marco_congelado.strip():
+            raise ValueError("El corte no tiene Marco congelado.")
+        clasificacion = ClasificacionObservatorio.model_validate(
+            analisis.get("clasificacion_observatorio")
+        )
+        originales = {str(c.contenido_id): c for c in entrada.contenidos}
+        ids = [str(c.contenido_id) for c in clasificacion.clasificaciones]
+        referencias = cobertura.get("referencias_por_contenido_id") or {}
+        if (not ids or len(ids) != len(set(ids)) or
+                set(ids) != set(originales) or set(ids) != set(referencias)):
+            raise ValueError("Las clasificaciones no corresponden exactamente a la evidencia original.")
+        referencias_analisis = (analisis.get("cobertura") or {}).get("referencias_por_contenido_id") or {}
+        if set(referencias_analisis) != set(ids):
+            raise ValueError("El universo del análisis guardado no coincide con el MHTML.")
+        if str(analisis.get("ejecucion_referencia")) != str(entrada.ingesta_id):
+            raise ValueError("El análisis pertenece a otra ejecución.")
+        conteo = Counter(c.valoracion_dirigida for c in clasificacion.clasificaciones)
+        distribucion = dict(conteo)
+        contexto = {"estructura": "OTRA", "foco": marco_congelado}
+        resultado_contextual = {
+            "tipo_estructura": "OTRA", "total_elegibles": len(ids),
+            "total_clasificable": len(ids),
+            "distribucion_valoracion_dirigida": distribucion,
+        }
+        plan = self.plan_informe_contextual.construir(
+            contexto_interpretado=contexto,
+            resultado_contextual=resultado_contextual,
+            resultado_semantico=analisis.get("resultado_semantico"),
+        )
+        return {
+            "tipo": "INFORME_OBSERVATORIO_DESDE_EVIDENCIA",
+            "estado": "HISTORICO_FUERA_DEL_CORTE" if analisis.get("dentro_periodo_corte") is False else "ANALISIS_NO_INCORPORADO",
+            "captura_id": captura_id,
+            "ejecucion_referencia": analisis["ejecucion_referencia"],
+            "marco_analisis": marco_congelado,
+            "identidad": analisis.get("identidad"),
+            "plataforma": analisis.get("plataforma"),
+            "fecha_publicacion": analisis.get("fecha_publicacion"),
+            "resultado_contextual": resultado_contextual,
+            "plan_informe": plan,
+            "resultado_semantico": analisis.get("resultado_semantico"),
+            "distribucion": distribucion,
+            "total_analizados": len(ids),
+            "excluidos": cobertura.get("excluidos") or [],
+            "clasificaciones": [c.model_dump(mode="json") for c in clasificacion.clasificaciones],
+            "referencias_por_contenido_id": referencias,
+            "evidencias_originales": {
+                k: {"contenido_id": k, "texto": v.texto,
+                    "autor": referencias[k].get("autor_publico"),
+                    "fecha": referencias[k].get("fecha_comentario")}
+                for k, v in originales.items()
+            },
+            "advertencia": (
+                "La publicación está fuera del período del corte; no integra O1 ni su curva."
+                if analisis.get("dentro_periodo_corte") is False
+                else "Análisis disponible, aún no incorporado a la ejecución del corte."
+            ),
+        }
+
     @classmethod
     def _preparar_lectura_analitica(
         cls,

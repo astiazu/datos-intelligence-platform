@@ -16,6 +16,9 @@ from app.services.buscador_contexto_provider import (
     DocumentoRecuperadoContexto,
     ResultadoBusquedaContexto,
 )
+from app.services.web.extractor_metadatos import (
+    ExtractorMetadatosWeb,
+)
 
 class BuscadorContextoWeb(BuscadorContextoProvider):
     """
@@ -44,6 +47,7 @@ class BuscadorContextoWeb(BuscadorContextoProvider):
         timeout: float = 15.0,
     ) -> None:
         self.timeout = timeout
+        self.extractor_metadatos = ExtractorMetadatosWeb()
 
     @property
     def nombre(self) -> str:
@@ -187,6 +191,10 @@ class BuscadorContextoWeb(BuscadorContextoProvider):
             response.text,
             "html.parser",
         )
+        
+        metadatos = self.extractor_metadatos.extraer(
+            soup
+        )
 
         titulo = None
 
@@ -207,7 +215,22 @@ class BuscadorContextoWeb(BuscadorContextoProvider):
         ):
             elemento.decompose()
 
-        contenido = soup.get_text(
+        # Priorizar el contenido principal cuando existe.
+        principal = (
+            soup.find("article")
+            or soup.find("main")
+            or soup.find(attrs={"role": "main"})
+        )
+
+        # Evitar confundir navegación con contenido documental.
+        raiz = principal if principal is not None else soup
+
+        for elemento in raiz(
+            ["nav", "footer", "header"]
+        ):
+            elemento.decompose()
+
+        contenido = raiz.get_text(
             "\n",
             strip=True,
         )
@@ -221,12 +244,18 @@ class BuscadorContextoWeb(BuscadorContextoProvider):
                 "La versión 1.0 sólo recupera documentos HTML."
             )
 
+        self._validar_suficiencia_documental(
+            contenido=contenido,
+            url=str(response.url),
+        )
+        
         return DocumentoRecuperadoContexto(
             url=str(response.url),
             titulo=titulo,
             tipo_contenido=content_type,
             contenido=contenido,
             recuperado_en=datetime.now(timezone.utc),
+            publicado_en=metadatos.publicado_en,
         )
 
     @staticmethod
@@ -260,7 +289,69 @@ class BuscadorContextoWeb(BuscadorContextoProvider):
             return href
 
         return None
-    
+
+    @staticmethod
+    def _validar_suficiencia_documental(
+        contenido: str,
+        url: str,
+    ) -> None:
+        """
+        Rechaza respuestas HTML que no contienen
+        evidencia textual documental suficiente.
+        """
+
+        from urllib.parse import urlparse
+
+        dominio = (
+            urlparse(url).hostname or ""
+        ).lower()
+
+        lineas = [
+            linea.strip()
+            for linea in contenido.splitlines()
+            if linea.strip()
+        ]
+
+        navegacion = {
+            "acerca de",
+            "prensa",
+            "derechos de autor",
+            "comunicarte con nosotros",
+            "creadores",
+            "anunciar",
+            "desarrolladores",
+            "condiciones",
+            "privacidad",
+            "políticas y seguridad",
+            "cómo funciona youtube",
+            "prueba funciones nuevas",
+        }
+
+        lineas_sustantivas = [
+            linea
+            for linea in lineas
+            if linea.casefold() not in navegacion
+            and not linea.startswith("©")
+        ]
+
+        es_youtube = (
+            dominio == "youtube.com"
+            or dominio.endswith(".youtube.com")
+            or dominio == "youtu.be"
+        )
+
+        if es_youtube:
+            # El HTML público de YouTube no garantiza
+            # acceso al contenido audiovisual.
+            # Un título aislado no constituye evidencia
+            # textual suficiente del video.
+            if len(lineas_sustantivas) <= 1:
+                raise DocumentoNoRecuperableError(
+                    "YouTube: sólo se recuperaron "
+                    "metadatos o navegación, sin "
+                    "contenido documental suficiente."
+                )
+                
     @staticmethod
     def _normalizar_contenido(
         contenido: str,

@@ -450,9 +450,18 @@ HALLAZGOS Y EVIDENCIAS:
             ),
         )
 
-        relaciones = salida.get("relaciones")
+        if "relaciones" not in salida:
+            raise RuntimeError(
+                "La consolidación global omitió el campo obligatorio "
+                "'relaciones'. Se conserva el resultado determinista."
+            )
+
+        relaciones = salida["relaciones"]
         if not isinstance(relaciones, dict):
-            relaciones = {}
+            raise RuntimeError(
+                "La consolidación global devolvió 'relaciones' "
+                "con un formato inválido: se esperaba un objeto JSON."
+            )
 
         lectura = salida.get("lectura_analitica")
         if not isinstance(lectura, dict):

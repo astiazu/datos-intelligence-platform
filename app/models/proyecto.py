@@ -65,3 +65,9 @@ class Proyecto(Base):
         back_populates="proyecto",
         cascade="all, delete-orphan",
     )    
+
+    observaciones_digitales = relationship(
+        "ObservacionDigitalProyecto",
+        back_populates="proyecto",
+        cascade="all, delete-orphan",
+    )    

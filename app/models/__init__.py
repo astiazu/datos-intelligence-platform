@@ -1,4 +1,5 @@
 # app/models/__init__.py
+
 from app.models.base import Base
 from app.models.cliente import Cliente
 from app.models.contacto import Contacto
@@ -6,6 +7,31 @@ from app.models.investigacion import Investigacion
 from app.models.muestra import Muestra, MuestraMiembro
 from app.models.proyecto import Proyecto
 from app.models.contexto_inicial_proyecto import ContextoInicialProyecto
+# == Observación Digital == 
+from app.models.observacion_digital_proyecto import (
+    ObservacionDigitalProyecto,
+)
+from app.models.identificador_observacion_digital import (
+    IdentificadorObservacionDigital,
+)
+from app.models.ejecucion_observacion_digital import (
+    EjecucionObservacionDigital,
+)
+from app.models.fuente_observacion_digital import (
+    FuenteObservacionDigital,
+)
+from app.models.publicacion_digital_observada import (
+    PublicacionDigitalObservada,
+)
+from app.models.metrica_publicacion_digital import (
+    MetricaPublicacionDigital,
+)
+from app.models.evidencia_digital import EvidenciaDigital
+from app.models.intento_reinspeccion_documental import (
+    IntentoReinspeccionDocumental,
+)
+
+# == Investigación Encuestas ==
 from app.models.plan_investigacion_contexto import (
     PlanInvestigacionContexto,
 )
@@ -49,6 +75,16 @@ __all__ = [
     "MuestraMiembro",
     "Proyecto",
     "ContextoInicialProyecto",
+    # == Observación Digital ==
+    "ObservacionDigitalProyecto",
+    "IdentificadorObservacionDigital",
+    "EjecucionObservacionDigital",
+    "FuenteObservacionDigital",
+    "PublicacionDigitalObservada",
+    "MetricaPublicacionDigital",
+    "EvidenciaDigital",
+    "IntentoReinspeccionDocumental",
+    # == Investigacion / Encuestas ==
     "PlanInvestigacionContexto", 
     "FuenteContextoProyecto",
     "HallazgoContextoProyecto",  

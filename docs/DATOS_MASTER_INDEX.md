@@ -502,3 +502,65 @@ Reservadas para etapas posteriores:
 ---
 
 **Última actualización:** 19/09/2026 — Paso 7.1 a 7.6 cerrados y validados / API Escucha operativa / upload PDF end-to-end con preservación, SHA-256, parser, importador e idempotencia HTTP 409.
+
+
+---
+
+> **Actualización documental 2026-10-12:** base recuperada de backup del 10/10/2026; se incorpora la adenda validada del 11/10 y el avance informado en la conversación del 12/10. No es una lectura del árbol local actual de VSCode. Reconciliar contra cambios locales posteriores antes de reemplazar archivos.
+
+## ADENDA OPERATIVA — 12/10/2026 — P4.8.9, adquisición Instagram y contrato semántico
+
+**P4.8.9 ABIERTO.** Conservar el checkpoint del 11/10/2026 adjunto y sus métricas históricas, sin sustituirlo. Esta adenda distingue pruebas confirmadas de código editado sin ejecución confirmada.
+
+### Evidencia y adquisición
+- Instagram MHTML `Instagram(1).mhtml`, publicación `https://www.instagram.com/p/DFJkmsvPNdy/`, 22/01/2025, cuenta `martinmiguelporretti`: **10 comentarios reales extraídos**, cobertura `PARCIAL_NO_VERIFICADA`. Referencia a **69 comentarios de Facebook** encontrada en captura Instagram fue aislada como referencia externa NO VERIFICADA; no contarlos como comentarios de Instagram. Prueba confirmada: `INSTAGRAM: 10 EVIDENCIAS CONSERVADAS`, `REFERENCIA EXTERNA FACEBOOK: SEPARADA`, `MÉTRICAS SIN MEZCLAR: OK`.
+- `app/adquisicion_social/adaptador_primer_corte.py`: `preparar_corte_multifuente(ResultadoAdquisicion, ejecucion_id, observacion_id, identidad, marco_congelado, fecha_captura)` genera `EntradaSemantica` y metadata con UUID5 diferenciados por plataforma, conserva `fecha_hora_original` cuando existe; el antiguo `preparar_primer_corte()` de Facebook se conserva. Prueba confirmada: 10 comentarios preparados, IDs únicos, fechas conservadas, marco e identidad incorporados.
+- `ejecutar_primer_analisis.py`: opción `--plataforma {FACEBOOK,INSTAGRAM}` (por defecto FACEBOOK) y `--permitir-historico`; confirmado **solamente** `--help`, NO ejecución semántica Instagram end-to-end.
+- API `app/api/routes/capturas_sociales_observacion.py` aún rechaza `plataforma != FACEBOOK`; `app/services/capturas_sociales_service.py` aún presupone Facebook para validación, enriquecimiento y procesamiento. React envía `plataforma=FACEBOOK`. No anunciar Instagram integrado en UI/API.
+- `cerrar_primer_informe.py` sigue específico de Facebook y realiza **segunda llamada Gemini** para clasificación; objetivo es eliminar la duplicación de inferencia sin romper informes previos. No ejecutar Gemini hasta cerrar flujo y validaciones.
+
+### Contrato individual Observatorio: VALIDADO por usuario
+- Nuevo `app/schemas/clasificacion_observatorio.py` (código compartido y prueba de PowerShell confirmada): `ClasificacionEvidenciaObservatorio` con `contenido_id`, `valoracion_dirigida`, `destinatario`, `fundamento_valoracion`, `tono_general`, `fundamento_tono`, `recursos_expresivos`, `posturas_comunicativas`, `fundamento_interpretativo`; `ClasificacionObservatorio` y `validar_cobertura_clasificacion`.
+- Valoraciones y tonos: POSITIVO/NEGATIVO/NEUTRO/MIXTO/INDETERMINABLE; recursos: IRONIA/SARCASMO/HUMOR/BURLA/CINISMO/NINGUNO_IDENTIFICABLE; posturas: CRITICA/ELOGIO/RECLAMO/APOYO_EXPLICITO/RECHAZO_EXPLICITO/PREGUNTA/DESCRIPCION/OTRA.
+- Prueba del usuario: `COBERTURA COMPLETA: OK`, `RECURSOS DUPLICADOS: OK`, `RECURSOS CONTRADICTORIOS: OK`, `IRONIA SIN FUNDAMENTO: OK`, `POSTURAS DUPLICADAS: OK`, `IDENTIFICADORES DUPLICADOS: OK`, `COBERTURA INCOMPLETA: OK`, `CONTRATO DE CLASIFICACION: OK`. Prueba estructural, **no** precisión semántica de Gemini.
+- Reglas: recursos y posturas sin duplicados; NINGUNO_IDENTIFICABLE incompatible con otro recurso; recurso expresivo detectado exige fundamento; IDs únicos y cobertura exhaustiva. `INDETERMINABLE != NEUTRO`. Crítica es postura, no sarcasmo. No inferir apoyo por reacciones/emoji.
+
+### `gemini_backend.py`: PARCHE EN CURSO, NO VALIDADO EN TERMINAL
+- Archivo íntegro compartido por usuario en `Markdown pegado(20261012-181954).md`; la versión editada incorpora imports del contrato Observatorio, `InterpretacionObservatorioLLM(InterpretacionLLM)` con `clasificaciones` obligatorias, `analizar_observatorio()` y `analizar()` como fachada compatible, `_analizar_interno(entrada, clasificar_individual)` y una única llamada `generate_content` con `response_schema` condicional, validación de cobertura, instrucciones expresivas y fechas de evidencias.
+- **ERROR DETECTADO:** `_analizar_interno()` declara devolver `tuple[ResultadoSemanticoV1, ClasificacionObservatorio | None]`, pero en el archivo compartido termina con `return ResultadoSemanticoV1(...)` y no devuelve la tupla. Último parche INDICADO, pero **usuario no confirmó aplicarlo ni probarlo**: reemplazar `return ResultadoSemanticoV1(` por `resultado_semantico = ResultadoSemanticoV1(`, y antes de `def _convertir_hallazgos` agregar `return resultado_semantico, clasificacion` con indentación de método.
+- **No mezclar diseños:** NO añadir `clasificaciones_individuales` a `InterpretacionLLM`; la versión vigente de trabajo usa subclase `InterpretacionObservatorioLLM` y atributo `clasificaciones`. `ResultadoSemanticoV1` debe seguir intacto.
+- Próxima prueba: `python -m py_compile app/services/semantic/gemini_backend.py` tras confirmar parche; luego prueba simulada de ambos métodos sin Gemini, verificar modo Observatorio, salida de tupla y cobertura, antes de consumo API real.
+- **Observación para revisión posterior:** `_convertir_hallazgos()` descarta silenciosamente referencias a IDs inexistentes; considerar registro/auditoría, sin mezclar con parche mínimo.
+
+### Límites y continuidad
+- O1 septiembre–octubre 2026: publicaciones Facebook 2023 e Instagram 2025 son HISTÓRICAS y NO deben incorporarse como puntos de O1. Curva de posicionamiento necesita observaciones fechadas válidas y cobertura comprobable, no sólo métricas de interacción.
+- Mantener separación entre fecha de publicación, fecha de captura y fecha de ingreso DATOS, snapshots/reingestas sin doble conteo, procedencia, cobertura y Marco congelado.
+- P4.8.6.4 revalidación temporal auditable de O4 permanece pospuesta a pedido del usuario.
+- No reconstruir archivos desde una respuesta borrada ni repetir pruebas superadas. Trabajo incremental VSCode: parche exacto, prueba mínima y siguiente paso; no `npm run build` por cada cambio.
+
+
+---
+
+## ADENDA 9.8 — 14/10/2026 — Continuidad P4.8.9
+
+**Estado: P4.8.9 ABIERTO.** Fuente detallada: `docs/STATE.md` y `docs/CHECKPOINTS.md` del checkpoint 9.8.
+
+- Informe React Mina Clavero: V2 vinculada y visible en PDF `frontend(5).pdf` (5 páginas). Publicación: 149 reacciones, 337 comentarios Facebook, 29 compartidos. Intervenciones: 163 comentarios/157 respuestas, 503/107 reacciones, 610 total; 136 con contador y 184 sin contador. Histórico `metricas_interaccion.json` conservado; `metricas_interaccion_v2.json` nuevo.
+- Corpus piloto: 320 recuperadas, 303 analizables, 17 sin texto; destinatario exacto «Mina Clavero» n=19 (14 negativos, 2 mixtos, 2 positivos, 1 indeterminable); tono general NO equivalente a valoración del destino.
+- Piloto NO persistido; corte O1 no declarado ejecutado. Sin fecha de captura mostrada, sin curva temporal validada.
+- **Pendiente inmediato:** páginas 4-5 del PDF casi vacías, verificar impresión/exportación y explorador/botones de evidencias en React. Luego avanzar en persistencia auditable sin fechas inventadas. No repetir extracción, Gemini ni reingesta.
+- P4.8.6.4 POSTERGADO. Reglas EMM/APB, compatibilidad e históricos intactos.
+
+
+## ADENDA 9.9 — 16/10/2026 — Informe adaptable conforme al Marco
+**P4.8.9 ABIERTO.** Paso 1 validado: 3 capturas, 2 publicaciones, 1 análisis semántico (372 clasificaciones) del reel, segunda publicación aún sin clasificación propia. O1 PENDIENTE.
+**Decisión:** ratificar D-024 y D-052: no hardcodear taxonomías de turismo en React. Reutilizar `PlanInformeContextual` y contratos semánticos; el Marco congelado y evidencia disponible gobiernan qué indicadores y categorías mostrar.
+**Paso 2:** integración conservadora preparada; elimina reglas regex turísticas del frontend, mantiene etiquetas textuales originales con normalización superficial y reutiliza el planificador existente con alcance exploratorio provisional. **No está completada la agrupación semántica contextual:** requiere contrato estructurado y evidencias trazables; no inferir categorías por mera presencia de palabras. Validación funcional pendiente.
+**Pasos 3 y 4:** filtros sobre evidencias trazables; análisis integral de ambas publicaciones, completando semántica de Traslasierra Noticias mediante motor existente. Sin nuevas capturas hasta terminar. Ver `docs/STATE.md`, `docs/DECISIONS.md` D-056, `docs/INVARIANTS.md` INV-20 y `docs/CHECKPOINTS.md`.
+
+
+## Estado vigente — checkpoint 2026-10-17 / P4.8.9
+
+El registro operativo actualizado está en `docs/STATE.md`; decisiones en `docs/DECISIONS.md`; principios en `docs/INVARIANTS.md`; histórico de checkpoints en `docs/CHECKPOINTS.md`. Este checkpoint reemplaza únicamente indicaciones antiguas de «próximo paso» y no reabre fases cerradas.
+
+**Situación:** Observatorio Digital Mina Clavero O1 PARCIAL; 2 análisis incorporados, 675 intervenciones clasificadas, 3 capturas. Vista técnica, vista cliente e inspección de evidencias separadas y funcionales. P4.8.9 sigue ABIERTO. Próximo trabajo: pertinencia al Marco, valoraciones de identidad, equivalencias semánticas y jerarquía visual del informe cliente. El parche de torta/destinatario propuesto aún no tiene validación de instalación.
