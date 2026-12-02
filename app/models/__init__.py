@@ -27,6 +27,12 @@ from app.models.metrica_publicacion_digital import (
     MetricaPublicacionDigital,
 )
 from app.models.evidencia_digital import EvidenciaDigital
+from app.models.adquisicion_observacion_digital import (
+    AdquisicionObservacionDigital,
+)
+from app.models.snapshot_metrica_publicacion_digital import (
+    SnapshotMetricaPublicacionDigital,
+)
 from app.models.intento_reinspeccion_documental import (
     IntentoReinspeccionDocumental,
 )
@@ -83,6 +89,8 @@ __all__ = [
     "PublicacionDigitalObservada",
     "MetricaPublicacionDigital",
     "EvidenciaDigital",
+    "AdquisicionObservacionDigital",
+    "SnapshotMetricaPublicacionDigital",
     "IntentoReinspeccionDocumental",
     # == Investigacion / Encuestas ==
     "PlanInvestigacionContexto", 

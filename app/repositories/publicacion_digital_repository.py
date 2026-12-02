@@ -13,6 +13,24 @@ from app.models.publicacion_digital_observada import (
 
 
 class PublicacionDigitalRepository:
+    def listar_por_observacion(
+        self,
+        db: Session,
+        observacion_digital_id: UUID,
+    ) -> list[PublicacionDigitalObservada]:
+        statement = (
+            select(PublicacionDigitalObservada)
+            .where(
+                PublicacionDigitalObservada.observacion_digital_id
+                == observacion_digital_id,
+            )
+            .order_by(
+                PublicacionDigitalObservada.primera_observacion_en.asc(),
+                PublicacionDigitalObservada.id.asc(),
+            )
+        )
+        return list(db.scalars(statement).all())
+
     def obtener_por_url(
         self,
         db: Session,

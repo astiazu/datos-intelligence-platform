@@ -10,7 +10,10 @@ class Settings(BaseSettings):
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     jwt_exp_minutes: int = 60
-
+    youtube_api_key: str | None = None
+    documental_laboratorio_habilitado: bool = False
+    gemini_api_key: str | None = None
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

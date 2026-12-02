@@ -108,3 +108,32 @@ probar_*.py
 /frontend/src/data/minaClaveroPilotoO1.json
 /frontend/src/components/InformeObservatorioPiloto.tsx
 /frontend/public/datos/piloto_mina_clavero_O1.html
+
+# ==========================================================
+# DATOS - checkpoint 02/12/2026
+# Entornos experimentales y respaldos locales
+# ==========================================================
+
+.venv_gliner/
+/DATOS_RESPALDOS_BUSQUEDA/
+/entorno
+
+# Archivos locales privados identificados en REG-GIT.04
+/DATOS_RESPALDOS/
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+/B623133_urls_historicas_36.txt
+/auditoria_referencias_facebook.txt
+/LIMPIAR_BUSQUEDA_DIGITAL.ps1
+/tests/auditoria_busqueda_digital_69.csv
+/tests/muestra_29.csv
+/tests/muestra_98.csv
+/tests/fixtures/inventario_7cde42f3aa78282e.csv
+/tests/fixtures/no_admitidos_7cde42f3aa78282e.csv
+/tests/prueba_pertinencia_29.py
+/tests/diagnostico_cache_perfil.py
+/tests/limpiar_historial_juan_zamora.py
+/tests/reiniciar_busqueda_digital.py
+/tests/reiniciar_busqueda_filtrada.py

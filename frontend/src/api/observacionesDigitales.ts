@@ -30,6 +30,79 @@ export type ObservacionDigitalUpdate = {
 };
 
 
+export type AdquisicionObservacionDigital = {
+  id: string;
+  observacion_digital_id: string;
+  origen: string;
+  fuente: string;
+  identidad_operacion: string;
+  inventario_externo_id: string | null;
+  ejecucion_externa_id: string | null;
+  periodo_documental_desde: string | null;
+  periodo_documental_hasta: string | null;
+  fecha_adquisicion: string | null;
+  registrada_en: string;
+  estado_origen: string | null;
+  estado_incorporacion: string;
+  referencia_documental: string | null;
+  hashes_documentales: Record<string, string> | null;
+  version_marco: string | null;
+  marco_snapshot: Record<string, unknown> | null;
+};
+
+
+export type PublicacionDigitalObservada = {
+  id: string;
+  observacion_digital_id: string;
+  plataforma: string;
+  external_id: string | null;
+  url_canonica: string | null;
+  autor: string | null;
+  cuenta: string | null;
+  tipo_publicacion: string | null;
+  tipo_aparicion: string;
+  titulo: string | null;
+  contenido: string | null;
+  publicado_en: string | null;
+  primera_observacion_en: string;
+  ultima_observacion_en: string;
+};
+
+
+export type ReferenciaIndicadorHeredado = {
+  snapshot_id: string;
+  indicador: string;
+};
+
+export type IndicadorSnapshotMetrica = {
+  valor: number | null;
+  estado: "OBSERVADO" | "HEREDADO" | "AUSENTE" | "RECUPERACION_FALLIDA";
+  fuente: string | null;
+  fecha_observada: string | null;
+  fecha_recuperada: string | null;
+  procedencia: Record<string, unknown> | null;
+  heredado_de: ReferenciaIndicadorHeredado | null;
+  heredado_de_inmediato: ReferenciaIndicadorHeredado | null;
+};
+
+
+export type SnapshotMetricaPublicacionDigital = {
+  id: string;
+  observacion_digital_id: string;
+  publicacion_id: string;
+  adquisicion_id: string;
+  identidad_lectura: string;
+  huella_contenido: string;
+  indicadores: Record<string, IndicadorSnapshotMetrica>;
+  fecha_observada: string | null;
+  fecha_recuperada: string | null;
+  registrada_en: string;
+  fuente: string | null;
+  procedencia: Record<string, unknown> | null;
+  referencias_documentales: Array<Record<string, unknown>> | null;
+};
+
+
 export type IdentificadorObservacionDigital = {
   id: string;
   observacion_digital_id: string;
@@ -131,6 +204,61 @@ export async function obtenerObservacionesPorProyecto(
     );
   }
 
+  return response.json();
+}
+
+
+export async function obtenerAdquisicionesObservacion(
+  observacionId: string,
+  token: string
+): Promise<AdquisicionObservacionDigital[]> {
+  const response = await fetch(
+    `${API_URL}/observaciones-digitales-proyecto/${observacionId}/adquisiciones`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!response.ok) {
+    throw new Error(await obtenerDetalleError(
+      response,
+      "No se pudieron cargar las adquisiciones de la observación."
+    ));
+  }
+  return response.json();
+}
+
+
+export async function obtenerPublicacionesObservacion(
+  observacionId: string,
+  token: string
+): Promise<PublicacionDigitalObservada[]> {
+  const response = await fetch(
+    `${API_URL}/observaciones-digitales-proyecto/${observacionId}/publicaciones`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!response.ok) {
+    throw new Error(await obtenerDetalleError(
+      response,
+      "No se pudieron cargar las publicaciones de la observación."
+    ));
+  }
+  return response.json();
+}
+
+
+export async function obtenerSnapshotsMetricasPublicacion(
+  observacionId: string,
+  publicacionId: string,
+  token: string
+): Promise<SnapshotMetricaPublicacionDigital[]> {
+  const response = await fetch(
+    `${API_URL}/observaciones-digitales-proyecto/${observacionId}/publicaciones/${publicacionId}/snapshots-metricas`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!response.ok) {
+    throw new Error(await obtenerDetalleError(
+      response,
+      "No se pudieron cargar los snapshots de métricas."
+    ));
+  }
   return response.json();
 }
 

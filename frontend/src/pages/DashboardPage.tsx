@@ -1,3 +1,5 @@
+// frontend\src\pages\DashboardPage.tsx
+
 import type {
   MeResponse,
   Membresia,
@@ -8,12 +10,18 @@ type DashboardPageProps = {
   user: MeResponse;
   memberships: Membresia[];
   cliente: Cliente | null;
+  onIrProyectos: () => void;
+  onIrEscuchas: () => void;
+  onIrBusqueda: () => void;
 };
 
 export function DashboardPage({
   user,
   memberships,
   cliente,
+  onIrProyectos,
+  onIrEscuchas,
+  onIrBusqueda,
 }: DashboardPageProps) {
   const rol =
     user.tipo === "USUARIO" && memberships.length > 0
@@ -41,23 +49,31 @@ export function DashboardPage({
 
       <div className="dashboard-cards">
         <DashboardCard
-          title="Investigaciones"
-          text="Estudios y procesos de investigación."
+          title="Proyectos"
+          text="Crear y administrar investigaciones."
+          icono="📁"
+          onClick={onIrProyectos}
         />
 
         <DashboardCard
-          title="Trabajo de campo"
-          text="Seguimiento de muestras y participaciones."
+          title="Observación Digital"
+          text="Investigar identidades y su presencia digital."
+          icono="📡"
+          onClick={onIrProyectos}
         />
 
         <DashboardCard
-          title="Analytics"
-          text="Resultados, cruces e indicadores."
+          title="Escuchas"
+          text="Analizar opiniones y evidencias."
+          icono="📊"
+          onClick={onIrEscuchas}
         />
 
         <DashboardCard
-          title="Contactos"
-          text="Universos y fuentes disponibles."
+          title="Búsqueda"
+          text="Descubrir información y fuentes. Próximamente."
+          icono="🔎"
+          onClick={onIrBusqueda}
         />
       </div>
 
@@ -114,16 +130,34 @@ export function DashboardPage({
 type DashboardCardProps = {
   title: string;
   text: string;
+  icono: string;
+  onClick?: () => void;
 };
 
 function DashboardCard({
   title,
   text,
+  icono,
+  onClick,
 }: DashboardCardProps) {
   return (
-    <article className="dashboard-card">
+    <button
+      type="button"
+      className="dashboard-card"
+      onClick={onClick}
+      disabled={!onClick}
+      style={{
+        textAlign: "left",
+        cursor: onClick ? "pointer" : "default",
+        opacity: onClick ? 1 : 0.65,
+        font: "inherit",
+      }}
+    >
+      <div style={{ fontSize: "26px", marginBottom: "8px" }}>
+        {icono}
+      </div>
       <h3>{title}</h3>
       <p>{text}</p>
-    </article>
+    </button>
   );
 }

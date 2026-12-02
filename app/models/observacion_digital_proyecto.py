@@ -76,3 +76,9 @@ class ObservacionDigitalProyecto(Base):
         back_populates="observacion_digital",
         cascade="all, delete-orphan",
     )    
+
+    adquisiciones = relationship(
+        "AdquisicionObservacionDigital",
+        back_populates="observacion",
+        passive_deletes="all",
+    )

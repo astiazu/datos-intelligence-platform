@@ -22,6 +22,11 @@ class PublicacionDigitalObservada(Base):
             "external_id",
             name="uq_publicacion_digital_plataforma_external_id",
         ),
+        UniqueConstraint(
+            "id",
+            "observacion_digital_id",
+            name="uq_publicacion_digital_id_observacion",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

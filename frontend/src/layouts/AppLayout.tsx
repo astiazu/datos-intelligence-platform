@@ -20,6 +20,7 @@ import type {
 
 import { DashboardPage } from "../pages/DashboardPage";
 import { ProyectosPage } from "../pages/ProyectosPage";
+import { BusquedaDigitalPage } from "../pages/BusquedaDigitalPage.tsx";
 import { ProyectoDetallePage } from "../pages/ProyectoDetallePage";
 import { InvestigacionDetallePage } from "../pages/InvestigacionDetallePage";
 import { FuentesPage } from "../pages/FuentesPage";
@@ -52,6 +53,7 @@ type AppLayoutProps = {
 type Pagina =
   | "dashboard"
   | "proyectos"
+  | "busqueda-digital"
   | "proyecto-detalle"
   | "investigacion-detalle"
   | "escucha-detalle"
@@ -252,9 +254,31 @@ export function AppLayout({
             user={user}
             memberships={memberships}
             cliente={cliente}
+            onIrProyectos={() => {
+              setProyectoSeleccionado(null);
+              setPagina("proyectos");
+            }}
+            onIrBusqueda={() => {
+              setPagina("busqueda-digital");
+            }}            
+            onIrEscuchas={() => {
+              setProyectoSeleccionado(null);
+              setEscuchaSeleccionada(null);
+              setIngestaSeleccionada(null);
+              setContextoSeleccionado(null);
+              setFuenteSeleccionada(null);
+              setContextoDesdeEscucha(false);
+              setPagina("escucha");
+            }}
           />
         )}
 
+        {pagina === "busqueda-digital" && (
+          <BusquedaDigitalPage
+            token={localStorage.getItem("access_token") ?? ""}
+            onVolver={() => setPagina("dashboard")}
+          />
+        )}
 
         {pagina === "escucha" &&
           cliente && (

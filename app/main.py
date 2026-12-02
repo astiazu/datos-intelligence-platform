@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.clientes import router as clientes_router
 from app.api.routes.proyectos import router as proyectos_router
+from app.api.routes.busqueda_digital import router as busqueda_digital_router
 from app.api.routes.conocimiento_contexto_proyecto import (
     router as conocimiento_contexto_proyecto_router,
 )
@@ -72,6 +73,7 @@ app.add_middleware(
 
 app.include_router(clientes_router)
 app.include_router(proyectos_router)
+app.include_router(busqueda_digital_router)
 app.include_router(conocimiento_contexto_proyecto_router)
 app.include_router(planes_investigacion_contexto_router)
 app.include_router(contextos_iniciales_proyecto_router)

@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { InformeSocialHistorico } from "../components/InformeSocialHistorico";
+import { SeguimientoLongitudinalObservacion } from "../components/SeguimientoLongitudinalObservacion";
 import { InformeObservatorioCliente } from "../components/InformeObservatorioCliente";
 import { API_URL } from "../api/config";
 
@@ -951,6 +952,9 @@ export function ObservacionDigitalDetallePage({
           {observacion.estado}
         </p>
       </section>
+
+
+      <SeguimientoLongitudinalObservacion observacionId={observacion.id} />
 
 
       <section className="dashboard-section" style={{ marginTop: "24px" }}>
